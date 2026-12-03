@@ -396,21 +396,26 @@ ${text}
   return svg(W, H, body, t, `typeprose: ${tp.tagline}. Today's passage: “${p.line}” ${p.author}, ${p.title}.`, { mono: true });
 }
 
-// A small badge in the top right corner of the screenshot: dark glass and a
-// hairline, the same in both themes since it sits on the image.
+// The award, top right on the screenshot. The place is a solid gold tab, the
+// only warm block on a grey moon, so it reads first; the event sits beside it
+// on dark glass. The same in both themes, since it sits on the image.
 function awardBadge([title, sub], right, top) {
-  const size = 12, padX = 12, icon = 13, gap = 7, h = 28;
-  const titleW = measure(title, size, 510);
+  const size = 13, padX = 13, icon = 15, gap = 7, h = 34, r = 8;
+  const gold = '#f2c94c', ink = '#1a1406';
+  const titleW = measure(title, size, 600);
   const subW = measure(sub, size);
-  const w = padX + icon + gap + titleW + 17 + subW + padX;
-  const x = right - w, cy = top + h / 2;
+  const goldW = padX + icon + gap + titleW + padX;
+  const w = goldW + padX + subW + padX;
+  const x = right - w, cy = top + h / 2, base = cy + 4.8;
   const tx = x + padX + icon + gap;
+  const f = (n) => n.toFixed(1);
   const trophy = 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z';
-  return `<rect x="${(x + 0.5).toFixed(1)}" y="${top + 0.5}" width="${(w - 1).toFixed(1)}" height="${h - 1}" rx="8" fill="#0f1011" fill-opacity="0.88" stroke="#ffffff" stroke-opacity="0.14"/>
-<path d="${trophy}" transform="translate(${(x + padX).toFixed(1)} ${cy - icon / 2}) scale(${icon / 24})" fill="none" stroke="#f2c94c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="${tx.toFixed(1)}" y="${cy + 4.5}" font-size="${size}" class="m" textLength="${titleW.toFixed(1)}" lengthAdjust="spacing" style="fill:#f7f8f8">${esc(title)}</text>
-<line x1="${(tx + titleW + 8.5).toFixed(1)}" y1="${cy - 6}" x2="${(tx + titleW + 8.5).toFixed(1)}" y2="${cy + 6}" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="${(tx + titleW + 17).toFixed(1)}" y="${cy + 4.5}" font-size="${size}" textLength="${subW.toFixed(1)}" lengthAdjust="spacing" style="fill:#b4b8bf">${esc(sub)}</text>`;
+  return `<rect x="${f(x)}" y="${top}" width="${f(w)}" height="${h}" rx="${r}" fill="#0f1011" fill-opacity="0.9"/>
+<path d="M${f(x + r)} ${top}H${f(x + goldW)}V${top + h}H${f(x + r)}A${r} ${r} 0 0 1 ${f(x)} ${top + h - r}V${top + r}A${r} ${r} 0 0 1 ${f(x + r)} ${top}Z" fill="${gold}"/>
+<rect x="${f(x + 0.5)}" y="${top + 0.5}" width="${f(w - 1)}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="${gold}" stroke-opacity="0.6"/>
+<path d="${trophy}" transform="translate(${f(x + padX)} ${cy - icon / 2}) scale(${icon / 24})" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="${f(tx)}" y="${base}" font-size="${size}" textLength="${f(titleW)}" lengthAdjust="spacing" style="fill:${ink};font-weight:600">${esc(title)}</text>
+<text x="${f(x + goldW + padX)}" y="${base}" font-size="${size}" textLength="${f(subW)}" lengthAdjust="spacing" style="fill:#e6e8eb">${esc(sub)}</text>`;
 }
 
 function earthriseCard(er, icon, shot, t) {
