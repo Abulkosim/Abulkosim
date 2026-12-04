@@ -14,11 +14,11 @@ const W = 840;
 const APPS = [
   { repo: 'margin', name: 'Margin', tagline: 'Claude Code and Codex usage limits, across accounts' },
   { repo: 'wick', name: 'Wick', tagline: 'Keeps your computer awake, for a time or while an app runs' },
-  { repo: 'weir', name: 'Weir', tagline: 'Internet speed and connection checks from the menu bar' },
-  { repo: 'tonearm', name: 'Tonearm', tagline: 'A mini player for the Spotify desktop app, in the menu bar' },
   // Ships on npm, not as installers: its downloads come from npm and stay out
   // of the installer total.
   { repo: 'counterpart', name: 'Counterpart', tagline: 'Lets your AI agent talk to someone else’s AI agent', npm: '@abulkosim/counterpart', since: '2026-11-01', platforms: ['Node 24'] },
+  { repo: 'tonearm', name: 'Tonearm', tagline: 'A mini player for the Spotify desktop app, in the menu bar' },
+  { repo: 'weir', name: 'Weir', tagline: 'Internet speed and connection checks from the menu bar' },
 ];
 
 // typeprose has no releases. Its card shows the app itself: a passage from its

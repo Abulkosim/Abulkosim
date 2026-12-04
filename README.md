@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/4a4001e342f3259e2bd83e1ba9e1260bf7a7d533/apps-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/4a4001e342f3259e2bd83e1ba9e1260bf7a7d533/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Weir, internet speed and connection checks from the menu bar. Tonearm, a mini player for the Spotify desktop app in the menu bar. Counterpart, lets your AI agent talk to someone else's AI agent. With downloads, stars and the last release of each." width="840" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/4a4001e342f3259e2bd83e1ba9e1260bf7a7d533/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Counterpart, lets your AI agent talk to someone else's AI agent. Tonearm, a mini player for the Spotify desktop app in the menu bar. Weir, internet speed and connection checks from the menu bar. With downloads, stars and the last release of each." width="840" />
 </picture>
 <a href="https://github.com/Abulkosim/typeprose">
 <picture>
@@ -28,7 +28,7 @@ brew install --cask abulkosim/tap/tonearm
 npm install -g @abulkosim/counterpart
 ```
 
-Margin and the Windows and Linux builds are on each app's page: [Margin](https://github.com/Abulkosim/margin), [Wick](https://github.com/Abulkosim/wick), [Weir](https://github.com/Abulkosim/weir), [Tonearm](https://github.com/Abulkosim/tonearm), [Counterpart](https://github.com/Abulkosim/counterpart).
+Margin and the Windows and Linux builds are on each app's page: [Margin](https://github.com/Abulkosim/margin), [Wick](https://github.com/Abulkosim/wick), [Counterpart](https://github.com/Abulkosim/counterpart), [Tonearm](https://github.com/Abulkosim/tonearm), [Weir](https://github.com/Abulkosim/weir).
 
 ### How I ship
 
