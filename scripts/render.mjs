@@ -14,8 +14,11 @@ const W = 840;
 const APPS = [
   { repo: 'margin', name: 'Margin', tagline: 'Claude Code and Codex usage limits, across accounts' },
   { repo: 'wick', name: 'Wick', tagline: 'Keeps your computer awake, for a time or while an app runs' },
-  { repo: 'weir', name: 'Weir', tagline: 'Internet speed and connection checks from the menu bar' },
+  // Ships on npm, not as installers: its downloads come from npm and stay out
+  // of the installer total.
+  { repo: 'counterpart', name: 'Counterpart', tagline: 'Lets your AI agent talk to someone else’s AI agent', npm: '@abulkosim/counterpart', since: '2026-11-01', platforms: ['Node 24'] },
   { repo: 'tonearm', name: 'Tonearm', tagline: 'A mini player for the Spotify desktop app, in the menu bar' },
+  { repo: 'weir', name: 'Weir', tagline: 'Internet speed and connection checks from the menu bar' },
 ];
 
 // typeprose has no releases. Its card shows the app itself: a passage from its
@@ -139,6 +142,20 @@ async function loadEarthrise() {
   return { ...EARTHRISE, stars: info.stargazers_count, commits, pushed: new Date(info.pushed_at) };
 }
 
+// npm counts downloads per day and answers ranges of up to 18 months, so the
+// total is summed a year at a time from the first publish.
+async function npmDownloads(pkg, since) {
+  let total = 0;
+  for (let from = new Date(since); from <= NOW; from = new Date(from.getTime() + 365 * 864e5)) {
+    const to = new Date(Math.min(from.getTime() + 364 * 864e5, NOW.getTime()));
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const res = await fetch(`https://api.npmjs.org/downloads/point/${iso(from)}:${iso(to)}/${pkg}`);
+    if (!res.ok) throw new Error(`npm ${pkg}: ${res.status}`);
+    total += (await res.json()).downloads;
+  }
+  return total;
+}
+
 async function releases(repo) {
   const all = [];
   for (let page = 1; ; page++) {
@@ -152,7 +169,7 @@ async function releases(repo) {
 async function load() {
   const apps = await Promise.all(
     APPS.map(async (app) => {
-      const [info, rels] = await Promise.all([gh(`/repos/${USER}/${app.repo}`), releases(app.repo)]);
+      const [info, rels, npm] = await Promise.all([gh(`/repos/${USER}/${app.repo}`), releases(app.repo), app.npm ? npmDownloads(app.npm, app.since) : null]);
       const stable = rels.filter((r) => !r.prerelease);
       const latest = stable[0] ?? rels[0];
       const installers = rels.flatMap((r) => r.assets).filter((a) => INSTALLER.test(a.name));
@@ -163,8 +180,8 @@ async function load() {
         forks: info.forks_count,
         version: latest?.tag_name ?? '–',
         released: latest ? new Date(latest.published_at) : null,
-        downloads: installers.reduce((n, a) => n + a.download_count, 0),
-        platforms,
+        downloads: npm ?? installers.reduce((n, a) => n + a.download_count, 0),
+        platforms: app.platforms ?? platforms,
         releases: rels.map((r) => ({ repo: app.repo, name: app.name, tag: r.tag_name, at: new Date(r.published_at) })),
       };
     }),
@@ -276,7 +293,7 @@ function heroCard(data, t) {
   const H = 120;
 
   const head = `<text x="0" y="22" font-size="20" class="m" letter-spacing="${track(20)}">I make apps for the desktop and the web.</text>`;
-  const downloads = data.apps.reduce((n, a) => n + a.downloads, 0);
+  const downloads = data.apps.filter((a) => !a.npm).reduce((n, a) => n + a.downloads, 0);
   const figures = [
     [num(downloads), 'Installer downloads'],
     [num(all.length), 'Releases'],
@@ -468,12 +485,14 @@ function cadenceCard(data, t) {
   const week = all.filter((r) => NOW - r.at < 7 * DAY).length;
 
   const listX = 528;
+  // The tag column starts after the longest app name, so names never run into it.
+  const tagX = listX + Math.ceil(Math.max(...APPS.map((a) => measure(a.name, 13)))) + 16;
   const rows = all
     .slice(0, 6)
     .map((r, i) => {
       const y = 48 + i * 26;
       return `<text x="${listX}" y="${y}" font-size="13">${esc(r.name)}</text>
-<text x="${listX + 76}" y="${y}" class="mono s" font-size="12">${esc(r.tag)}</text>
+<text x="${tagX}" y="${y}" class="mono s" font-size="12">${esc(r.tag)}</text>
 <text x="${W - 28}" y="${y}" class="t" font-size="13" text-anchor="end">${esc(day(r.at))}</text>`;
     })
     .join('\n');
