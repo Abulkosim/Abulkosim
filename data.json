@@ -1,0 +1,130 @@
+{
+  "generated": "2026-12-05T07:53:33.011Z",
+  "apps": [
+    {
+      "repo": "margin",
+      "name": "Margin",
+      "tagline": "Claude Code and Codex usage limits, across accounts",
+      "stars": 4,
+      "forks": 1,
+      "version": "v0.12.0",
+      "released": "2026-11-22T20:55:27.000Z",
+      "downloads": 231,
+      "platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "releases": 20
+    },
+    {
+      "repo": "wick",
+      "name": "Wick",
+      "tagline": "Keeps your computer awake, for a time or while an app runs",
+      "stars": 3,
+      "forks": 0,
+      "version": "v0.9.1",
+      "released": "2026-11-21T19:52:35.000Z",
+      "downloads": 128,
+      "platforms": [
+        "macOS",
+        "Windows",
+        "Linux"
+      ],
+      "releases": 11
+    },
+    {
+      "repo": "counterpart",
+      "name": "Counterpart",
+      "tagline": "Lets your AI agent talk to someone else’s AI agent",
+      "npm": "@abulkosim/counterpart",
+      "since": "2026-11-01",
+      "platforms": [
+        "Node 24"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "version": "v0.4.0",
+      "released": "2026-11-22T19:12:49.000Z",
+      "downloads": 370,
+      "releases": 4
+    },
+    {
+      "repo": "tonearm",
+      "name": "Tonearm",
+      "tagline": "A mini player for the Spotify desktop app, in the menu bar",
+      "stars": 1,
+      "forks": 0,
+      "version": "v0.4.1",
+      "released": "2026-11-22T18:59:58.000Z",
+      "downloads": 95,
+      "platforms": [
+        "macOS"
+      ],
+      "releases": 9
+    },
+    {
+      "repo": "weir",
+      "name": "Weir",
+      "tagline": "Internet speed and connection checks from the menu bar",
+      "stars": 0,
+      "forks": 0,
+      "version": "v0.8.1",
+      "released": "2026-11-22T07:00:21.000Z",
+      "downloads": 88,
+      "platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "releases": 12
+    }
+  ],
+  "typeprose": {
+    "repo": "typeprose",
+    "name": "typeprose",
+    "tagline": "Typing practice on real prose from public-domain books",
+    "stack": "React, Fastify and Postgres",
+    "stage": {
+      "light": {
+        "bg": "#f4f1ea",
+        "line": "#e7e2d6",
+        "typed": "#1c1b19",
+        "pending": "#9a9385",
+        "caret": "#b07d1e",
+        "error": "#b23a3a"
+      },
+      "dark": {
+        "bg": "#141311",
+        "line": "#24221e",
+        "typed": "#ebe6dc",
+        "pending": "#6b665d",
+        "caret": "#d1a24a",
+        "error": "#c25555"
+      }
+    },
+    "stars": 1,
+    "commits": 136,
+    "passages": 140,
+    "pushed": "2026-11-29T18:26:36.000Z",
+    "passage": {
+      "author": "Charles Dickens",
+      "title": "A Tale of Two Cities",
+      "text": "So sunken and suppressed it was, that it was like a voice underground. So expressive it was, of a hopeless and lost creature, that a famished traveller, wearied out by lonely wandering in a wilderness, would have remembered home and friends in such a tone before lying down to die.",
+      "line": "So sunken and suppressed it was, that it was like a voice underground."
+    }
+  },
+  "earthrise": {
+    "repo": "earthrise",
+    "name": "Earthrise",
+    "tagline": "Sunlight, Earth contact and power at the Moon’s south pole",
+    "stack": "Team project · TypeScript, WebGL 2 and Python",
+    "award": [
+      "1st place",
+      "NASA Space Apps 2026, Uzbekistan"
+    ],
+    "stars": 0,
+    "commits": 119,
+    "pushed": "2026-11-15T05:46:48.000Z"
+  },
+  "mergedPrs": 341,
+  "contributions": 3262
+}
