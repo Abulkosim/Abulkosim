@@ -17,6 +17,8 @@ const APPS = [
   // Ships on npm, not as installers: its downloads come from npm and stay out
   // of the installer total.
   { repo: 'counterpart', name: 'Counterpart', tagline: 'Lets your AI agent talk to someone else’s AI agent', npm: '@abulkosim/counterpart', since: '2026-11-01', platforms: ['Node 24'] },
+  // Self-hosted from a clone: no installers and no package, so no download count.
+  { repo: 'stet', name: 'Stet', tagline: 'A daily briefing for people who build with AI', downloads: null, platforms: ['the web'] },
   { repo: 'tonearm', name: 'Tonearm', tagline: 'A mini player for the Spotify desktop app, in the menu bar' },
   { repo: 'weir', name: 'Weir', tagline: 'Internet speed and connection checks from the menu bar' },
 ];
@@ -180,7 +182,7 @@ async function load() {
         forks: info.forks_count,
         version: latest?.tag_name ?? '–',
         released: latest ? new Date(latest.published_at) : null,
-        downloads: npm ?? installers.reduce((n, a) => n + a.download_count, 0),
+        downloads: app.downloads === null ? null : npm ?? installers.reduce((n, a) => n + a.download_count, 0),
         platforms: app.platforms ?? platforms,
         releases: rels.map((r) => ({ repo: app.repo, name: app.name, tag: r.tag_name, at: new Date(r.published_at) })),
       };
@@ -293,7 +295,7 @@ function heroCard(data, t) {
   const H = 120;
 
   const head = `<text x="0" y="22" font-size="20" class="m" letter-spacing="${track(20)}">I make apps for the desktop and the web.</text>`;
-  const downloads = data.apps.filter((a) => !a.npm).reduce((n, a) => n + a.downloads, 0);
+  const downloads = data.apps.filter((a) => !a.npm).reduce((n, a) => n + (a.downloads ?? 0), 0);
   const figures = [
     [num(downloads), 'Installer downloads'],
     [num(all.length), 'Releases'],
@@ -336,13 +338,13 @@ function appsCard(apps, icons, t) {
 <text x="80" y="${y + 28}" font-size="14" class="m" textLength="${nameW.toFixed(1)}" lengthAdjust="spacing">${esc(a.name)}</text>
 <text x="${(80 + nameW + 10).toFixed(1)}" y="${y + 28}" font-size="12" class="mono t">${esc(a.version)}</text>
 <text x="80" y="${y + 47}" class="s" font-size="13">${esc(a.tagline)}</text>
-<text x="${col.downloads}" y="${y + 37}" class="n" font-size="14" text-anchor="end">${esc(num(a.downloads))}</text>
+<text x="${col.downloads}" y="${y + 37}" class="${a.downloads === null ? 's n' : 'n'}" font-size="14" text-anchor="end">${a.downloads === null ? '–' : esc(num(a.downloads))}</text>
 <text x="${col.stars}" y="${y + 37}" class="s n" font-size="14" text-anchor="end">${a.stars > 0 ? esc(num(a.stars)) : '–'}</text>
 <text x="${col.released}" y="${y + 37}" class="t" font-size="13" text-anchor="end">${esc(a.released ? ago(a.released) : '–')}</text>
 ${rule}`;
     })
     .join('\n');
-  const label = apps.map((a) => `${a.name} ${a.version}, for ${a.platforms.join(', ')}: ${a.tagline}, ${a.downloads} downloads${a.stars ? `, ${a.stars} stars` : ''}`).join('. ');
+  const label = apps.map((a) => `${a.name} ${a.version}, for ${a.platforms.join(', ')}: ${a.tagline}${a.downloads === null ? '' : `, ${a.downloads} downloads`}${a.stars ? `, ${a.stars} stars` : ''}`).join('. ');
   return svg(W, H, `${head}\n${rows}`, t, `${label}.`, { mono: true });
 }
 
