@@ -1,22 +1,22 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/apps-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Counterpart, lets your AI agent talk to someone else's AI agent. Tonearm, a mini player for the Spotify desktop app in the menu bar. Weir, internet speed and connection checks from the menu bar. With downloads, stars and the last release of each." width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/apps-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Counterpart, lets your AI agent talk to someone else's AI agent. Tonearm, a mini player for the Spotify desktop app in the menu bar. Weir, internet speed and connection checks from the menu bar. With downloads, stars and the last release of each." width="840" />
 </picture>
 <a href="https://github.com/Abulkosim/typeprose">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/typeprose-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/typeprose-light.svg" alt="typeprose: typing practice on real prose from public-domain books, showing today's passage mid-run" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/typeprose-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/typeprose-light.svg" alt="typeprose: typing practice on real prose from public-domain books, showing today's passage mid-run" width="840" />
 </picture>
 </a>
 <a href="https://github.com/Abulkosim/earthrise">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/earthrise-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/earthrise-light.svg" alt="Earthrise: sunlight, Earth contact and power at the Moon's south pole, a team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next, with a screenshot of the app" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/earthrise-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/earthrise-light.svg" alt="Earthrise: sunlight, Earth contact and power at the Moon's south pole, a team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next, with a screenshot of the app" width="840" />
 </picture>
 </a>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/cadence-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/3c1aad47f46b1f4cc6fcfce78b15ce6083bc97ab/cadence-light.svg" alt="Releases per day since the first release, and the latest releases" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/cadence-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/50b93967b0bf6f74be2e438c10f7b35d4ea4f70a/cadence-light.svg" alt="Releases per day since the first release, and the latest releases" width="840" />
 </picture>
 
 ### Install
