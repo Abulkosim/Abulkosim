@@ -30,10 +30,6 @@ npm install -g @abulkosim/counterpart
 
 Margin and the Windows and Linux builds are on each app's page: [Margin](https://github.com/Abulkosim/margin), [Wick](https://github.com/Abulkosim/wick), [Counterpart](https://github.com/Abulkosim/counterpart), [Stet](https://github.com/Abulkosim/stet), [Tonearm](https://github.com/Abulkosim/tonearm), [Weir](https://github.com/Abulkosim/weir).
 
-### How I ship
-
-I build every release in CI, with checksums and build provenance you can check with `gh attestation verify`. Updates are signed and install only when you say so. No telemetry. No account.
-
 ### Also
 
 - **[realsoft-chrome-extension](https://github.com/Abulkosim/realsoft-chrome-extension)** Signs RealSoft employees in to the office Wi-Fi in one click. 73 people use it, from the [Chrome Web Store](https://chromewebstore.google.com/detail/realsoft/hhekakkemegiocboammljekhcefhfhgb).
