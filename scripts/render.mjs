@@ -449,66 +449,6 @@ ${awardBadge(er.award, imgX + imgW - 14, imgY + 14)}`;
   return svg(W, H, body, t, `Earthrise: ${er.tagline}. A team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { mono: true });
 }
 
-// Releases per day (or week), the last seven days in ink, and the latest ones.
-function cadenceCard(data, t) {
-  const H = 208;
-  const DAY = 86400e3;
-  const all = data.apps.flatMap((a) => a.releases).sort((a, b) => b.at - a.at);
-  const first = all.at(-1)?.at ?? NOW;
-  // Daily bars while the history is short, weekly once it isn't.
-  const spanDays = Math.ceil((NOW - first) / DAY) + 1;
-  const daily = spanDays <= 60;
-  const unit = daily ? DAY : 7 * DAY;
-  const count = daily ? Math.max(28, spanDays) : Math.min(52, Math.ceil(spanDays / 7));
-  const end = Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate()) + DAY;
-  const start = end - count * unit;
-  const buckets = Array(count).fill(0);
-  for (const r of all) {
-    const i = Math.floor((r.at.getTime() - start) / unit);
-    if (i >= 0 && i < count) buckets[i]++;
-  }
-  const max = Math.max(1, ...buckets);
-  const chartX = 28, chartY = 40, chartW = 440, chartH = 108;
-  const step = chartW / count;
-  const gap = Math.min(4, step * 0.32);
-  const base = chartY + chartH;
-  const recent = daily ? 7 : 1;
-
-  const grid = [0.5, 1].map((f) => `<line x1="${chartX}" y1="${(base - f * chartH).toFixed(1)}" x2="${chartX + chartW}" y2="${(base - f * chartH).toFixed(1)}" stroke="${t.rule}" stroke-dasharray="2 4"/>`).join('');
-  const bars = buckets
-    .map((n, i) => {
-      if (!n) return '';
-      const h = Math.max(3, (n / max) * chartH);
-      const fill = i >= count - recent ? t.barNow : t.bar;
-      return `<rect x="${(chartX + i * step + gap / 2).toFixed(2)}" y="${(base - h).toFixed(2)}" width="${(step - gap).toFixed(2)}" height="${h.toFixed(2)}" rx="2" fill="${fill}"/>`;
-    })
-    .join('');
-
-  const week = all.filter((r) => NOW - r.at < 7 * DAY).length;
-
-  const listX = 528;
-  // The tag column starts after the longest app name, so names never run into it.
-  const tagX = listX + Math.ceil(Math.max(...APPS.map((a) => measure(a.name, 13)))) + 16;
-  const rows = all
-    .slice(0, 6)
-    .map((r, i) => {
-      const y = 48 + i * 26;
-      return `<text x="${listX}" y="${y}" font-size="13">${esc(r.name)}</text>
-<text x="${tagX}" y="${y}" class="mono s" font-size="12">${esc(r.tag)}</text>
-<text x="${W - 28}" y="${y}" class="t" font-size="13" text-anchor="end">${esc(day(r.at))}</text>`;
-    })
-    .join('\n');
-
-  const body = `${grid}
-<line x1="${chartX}" y1="${base + 0.5}" x2="${chartX + chartW}" y2="${base + 0.5}" stroke="${t.line}"/>
-${bars}
-<text x="${chartX}" y="${base + 26}" class="t" font-size="12">${esc(day(new Date(start)))}</text>
-<text x="${chartX + chartW}" y="${base + 26}" class="t" font-size="12" text-anchor="end">Today</text>
-<line x1="${listX - 30.5}" y1="36" x2="${listX - 30.5}" y2="${H - 28}" stroke="${t.rule}"/>
-${rows}`;
-  return svg(W, H, body, t, `${all.length} releases since ${day(first)}, ${week} this week. Latest: ${all.slice(0, 3).map((r) => `${r.name} ${r.tag}`).join(', ')}.`, { mono: true });
-}
-
 // --- main ---------------------------------------------------------------
 
 const data = await load();
@@ -520,7 +460,6 @@ await mkdir(OUT, { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) {
   await writeFile(join(OUT, `hero-${mode}.svg`), heroCard(data, t));
   await writeFile(join(OUT, `apps-${mode}.svg`), appsCard(data.apps, icons, t));
-  await writeFile(join(OUT, `cadence-${mode}.svg`), cadenceCard(data, t));
   await writeFile(join(OUT, `typeprose-${mode}.svg`), typeproseCard(data.typeprose, icons.typeprose, t, mode));
   await writeFile(join(OUT, `earthrise-${mode}.svg`), earthriseCard(data.earthrise, icons.earthrise, shot, t));
 }

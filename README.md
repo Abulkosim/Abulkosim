@@ -14,10 +14,6 @@
   <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/85ac7b18546abc23ba238a486f7a412b97d27589/earthrise-light.svg" alt="Earthrise: sunlight, Earth contact and power at the Moon's south pole, a team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next, with a screenshot of the app" width="840" />
 </picture>
 </a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/85ac7b18546abc23ba238a486f7a412b97d27589/cadence-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/85ac7b18546abc23ba238a486f7a412b97d27589/cadence-light.svg" alt="Releases per day since the first release, and the latest releases" width="840" />
-</picture>
 
 ### Install
 
@@ -29,10 +25,6 @@ npm install -g @abulkosim/counterpart
 ```
 
 Margin and the Windows and Linux builds are on each app's page: [Margin](https://github.com/Abulkosim/margin), [Wick](https://github.com/Abulkosim/wick), [Counterpart](https://github.com/Abulkosim/counterpart), [Stet](https://github.com/Abulkosim/stet), [Tonearm](https://github.com/Abulkosim/tonearm), [Weir](https://github.com/Abulkosim/weir).
-
-### How I ship
-
-I build every release in CI, with checksums and build provenance you can check with `gh attestation verify`. Updates are signed and install only when you say so. No telemetry. No account.
 
 ### Also
 
