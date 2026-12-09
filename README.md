@@ -41,11 +41,6 @@ I build every release in CI, with checksums and build provenance you can check w
 
 ### Upstream
 
-Pull requests to projects I build on:
-
-- [tauri-apps/plugins-workspace#3839](https://github.com/tauri-apps/plugins-workspace/pull/3839) Tray windows open on the tray's monitor on macOS.
-- [tauri-apps/plugins-workspace#3830](https://github.com/tauri-apps/plugins-workspace/pull/3830) An SMAppService launcher for autostart on macOS.
-- [tauri-apps/tao#1460](https://github.com/tauri-apps/tao/pull/1460) The cursor position uses its own monitor's scale on macOS.
-- [vueuse/vueuse#5639](https://github.com/vueuse/vueuse/pull/5639) Terminating a web worker rejects its pending promise.
+[tauri-apps/plugins-workspace#3839](https://github.com/tauri-apps/plugins-workspace/pull/3839), [tauri-apps/plugins-workspace#3830](https://github.com/tauri-apps/plugins-workspace/pull/3830), [tauri-apps/tao#1460](https://github.com/tauri-apps/tao/pull/1460), [vueuse/vueuse#5639](https://github.com/vueuse/vueuse/pull/5639)
 
 <sub>The cards above are drawn from the GitHub API every six hours by [scripts/render.mjs](scripts/render.mjs), set in Inter and JetBrains Mono (SIL Open Font License). Downloads count installers, not update checks. The typeprose passage changes daily.</sub>
