@@ -59,7 +59,7 @@ jobs:
         # holds on to an old card. Pushes made with this token start no new run.
         run: |
           sha=$(git -C out rev-parse HEAD)
-          sed -i -E "s#(raw\.githubusercontent\.com/${GITHUB_REPOSITORY}/)[^/]+/([a-z]+-(light|dark)\.svg)#\1${sha}/\2#g" README.md
+          sed -i -E "s#(raw\.githubusercontent\.com/${GITHUB_REPOSITORY}/)[^/]+/([a-z0-9-]+-(light|dark)\.svg)#\1${sha}/\2#g" README.md
           git diff --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -9,7 +9,7 @@ const USER = 'Abulkosim';
 const OUT = process.argv[2] ?? 'out';
 const TOKEN = process.env.GITHUB_TOKEN;
 const NOW = process.env.RENDER_NOW ? new Date(process.env.RENDER_NOW) : new Date();
-const W = 840;
+const W = 840; // the README column on github.com is 846px wide
 
 const APPS = [
   { repo: 'margin', name: 'Margin', tagline: 'Claude Code and Codex usage limits, across accounts' },
@@ -42,8 +42,7 @@ const EARTHRISE = {
   name: 'Earthrise',
   tagline: 'Sunlight, Earth contact and power at the Moon’s south pole',
   stack: 'Team project · TypeScript, WebGL 2 and Python',
-  // Shown as a badge on the screenshot.
-  award: ['1st place', 'NASA Space Apps 2026, Uzbekistan'],
+  award: '1st place, NASA Space Apps 2026 · Uzbekistan',
 };
 
 const INSTALLER = /\.(dmg|exe|msi|deb|rpm|AppImage)$/;
@@ -53,16 +52,62 @@ const PLATFORM = [
   [/\.(deb|rpm|AppImage)$/, 'Linux'],
 ];
 
-// Neutral greys, close to the ones Linear uses. Panels sit a step off the
-// page in both themes; color comes only from the content.
+// Contributions, grouped by project. Hand-written, one line per pull request;
+// the star counts are live.
+const CONTRIBUTIONS = [
+  {
+    key: 'paseo', name: 'Paseo', org: 'getpaseo', stars: 'getpaseo/paseo',
+    link: 'https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 13024, area: 'plugins', text: 'Worktrees open when a worktree manager already copied their symlinks.' },
+      { n: 12993, area: 'desktop', text: 'Remote browser tabs work on macOS when a broken lsof is on PATH.' },
+    ],
+  },
+  {
+    key: 'tauri', name: 'Tauri', org: 'tauri-apps', sub: 'tao · plugins-workspace',
+    link: 'https://github.com/search?q=org%3Atauri-apps+author%3AAbulkosim+is%3Apr&type=pullrequests',
+    prs: [
+      { n: 3839, area: 'plugins-workspace · positioner', text: 'Tray windows open on the tray’s monitor on macOS.' },
+      { n: 3830, area: 'plugins-workspace · autostart', text: 'Launch at login through SMAppService on macOS.' },
+      { n: 1460, area: 'tao', text: 'The cursor position uses its own monitor’s scale on macOS.' },
+    ],
+  },
+  {
+    key: 'vueuse', name: 'VueUse', org: 'vueuse', stars: 'vueuse/vueuse',
+    link: 'https://github.com/vueuse/vueuse/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 5639, area: 'useWebWorkerFn', text: 'useWebWorkerFn rejects its pending promise when the worker is terminated.' },
+    ],
+  },
+];
+
+// The Chrome extension. The Web Store has no API, so its figures are copied
+// from the listing by hand.
+const REALSOFT = {
+  name: 'RealSoft',
+  text: 'Signs employees in to the office network from Chrome, in one click. Used by 72 people at RealSoft.',
+  meta: 'Chrome Web Store · 72 users · ★ 5.0',
+};
+
+const INSTALL = [
+  ['brew', 'install', '--cask', 'abulkosim/tap/wick'],
+  ['brew', 'install', '--cask', 'abulkosim/tap/weir'],
+  ['brew', 'install', '--cask', 'abulkosim/tap/tonearm'],
+  ['npm', 'install', '-g', '@abulkosim/counterpart'],
+];
+
+// Warm near-blacks and paper greys, after Superlogical's Rex. Panes sit a step
+// off GitHub's page; colour comes from the content.
 const THEMES = {
   light: {
-    card: '#fcfcfd', line: '#e3e4e8', rule: '#eeeff2', glow: 'rgba(255,255,255,0)',
-    ink: '#08090a', secondary: '#62666d', tertiary: '#8a8f98', bar: '#c8cad0', barNow: '#08090a',
+    pane: '#f5f5f4', pane2: '#ebebe9', tile: '#ebebe9', ink: '#181d16', muted: '#737b6f', faint: '#a3a89f',
+    rule: 'rgba(24,29,22,0.10)', chip: 'rgba(24,29,22,0.06)', chipOn: '#181d16', chipOnInk: '#f5f5f4',
+    cmd: '#d1542a', flag: '#4a5fd6', grain: 0.07,
   },
   dark: {
-    card: '#0f1011', line: '#23252a', rule: '#1b1c1f', glow: 'rgba(255,255,255,0.07)',
-    ink: '#f7f8f8', secondary: '#8a8f98', tertiary: '#62666d', bar: '#34363c', barNow: '#f7f8f8',
+    pane: '#171916', pane2: '#1f211e', tile: '#121411', ink: '#ececea', muted: '#8e918b', faint: '#5d6259',
+    rule: 'rgba(236,236,234,0.09)', chip: 'rgba(236,236,234,0.07)', chipOn: '#ececea', chipOnInk: '#10120f',
+    cmd: '#ff8a5b', flag: '#8ea2ff', grain: 0.1,
   },
 };
 
@@ -78,17 +123,6 @@ async function gh(path) {
   });
   if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
   return res.json();
-}
-
-async function graphql(query) {
-  const res = await fetch('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ query }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.errors) throw new Error(`graphql: ${res.status} ${JSON.stringify(json.errors ?? json)}`);
-  return json.data;
 }
 
 async function count(path) {
@@ -188,19 +222,14 @@ async function load() {
       };
     }),
   );
-  const [merged, graph, typeprose, earthrise] = await Promise.all([
-    gh(`/search/issues?q=${encodeURIComponent(`author:${USER} is:pr is:merged is:public`)}&per_page=1`),
-    graphql(`query { user(login: "${USER}") { contributionsCollection { contributionCalendar { totalContributions } } } }`),
+  const [user, typeprose, earthrise, stars] = await Promise.all([
+    gh(`/users/${USER}`),
     loadTypeprose(),
     loadEarthrise(),
+    Promise.all(CONTRIBUTIONS.map(async (c) => (c.stars ? (await gh(`/repos/${c.stars}`)).stargazers_count : null))),
   ]);
-  return {
-    apps,
-    typeprose,
-    earthrise,
-    mergedPrs: merged.total_count,
-    contributions: graph.user.contributionsCollection.contributionCalendar.totalContributions,
-  };
+  const contributions = CONTRIBUTIONS.map((c, i) => ({ ...c, starCount: stars[i] }));
+  return { user: { login: user.login, name: user.name ?? user.login, avatar: user.avatar_url }, apps, typeprose, earthrise, contributions };
 }
 
 // --- type ---------------------------------------------------------------
@@ -223,138 +252,236 @@ for (const [key, [file, sha256]] of Object.entries(FONT_FILES)) {
 const SANS = `Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
 const MONO = `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
 
-// Inter advance widths in em, by character class. Only used to size pills and
-// to place text after text; each such run also gets a textLength, so an error
-// here moves letter spacing by a fraction of a pixel, not the layout.
-const NARROW = new Set([...' .,:;\'’!|il·jtfrI()[]']);
-const WIDE = new Set([...'mwMW@%']);
-function measure(str, size, weight = 400) {
-  const em = [...str].reduce((n, ch) => {
-    if (NARROW.has(ch)) return n + (ch === ' ' ? 0.26 : 0.3);
-    if (WIDE.has(ch)) return n + 0.84;
-    if (/[0-9]/.test(ch)) return n + 0.6;
-    if (/[A-Z]/.test(ch)) return n + 0.68;
-    return n + 0.55;
-  }, 0);
-  return em * size * (weight >= 500 ? 1.035 : 1);
-}
-// Inter's tracking for its size, tighter as it gets bigger.
-const track = (size) => +((size >= 32 ? -0.022 : size >= 20 ? -0.017 : size >= 15 ? -0.011 : 0) * size).toFixed(2);
+// Advance widths of the embedded Inter at weight 400 with cv11, in em, measured
+// once in a browser. Kerning is left out; wraps keep a little slack for it.
+const INTER = { "0": 0.6309, "1": 0.4068, "2": 0.6099, "3": 0.6177, "4": 0.646, "5": 0.5933, "6": 0.6201, "7": 0.5659, "8": 0.6187, "9": 0.6201, " ": 0.2813, "!": 0.2876, "\"": 0.4658, "#": 0.6333, "$": 0.6416, "%": 0.9819, "&": 0.644, "'": 0.2998, "(": 0.3648, ")": 0.3648, "*": 0.501, "+": 0.6616, ",": 0.2881, "-": 0.46, ".": 0.2881, "/": 0.3604, ":": 0.2881, ";": 0.3018, "<": 0.6616, "=": 0.6616, ">": 0.6616, "?": 0.5112, "@": 0.9658, "A": 0.69, "B": 0.6543, "C": 0.7305, "D": 0.7217, "E": 0.6011, "F": 0.5903, "G": 0.7461, "H": 0.7432, "I": 0.2686, "J": 0.5708, "K": 0.6719, "L": 0.5654, "M": 0.9033, "N": 0.7534, "O": 0.7647, "P": 0.6387, "Q": 0.7647, "R": 0.6436, "S": 0.6416, "T": 0.6455, "U": 0.7441, "V": 0.69, "W": 0.9854, "X": 0.6821, "Y": 0.6787, "Z": 0.6289, "[": 0.3648, "\\": 0.3604, "]": 0.3648, "^": 0.4712, "_": 0.4561, "`": 0.3228, "a": 0.5615, "b": 0.6123, "c": 0.5713, "d": 0.6123, "e": 0.583, "f": 0.3701, "g": 0.6133, "h": 0.5913, "i": 0.2422, "j": 0.2422, "k": 0.5488, "l": 0.2422, "m": 0.876, "n": 0.5908, "o": 0.5996, "p": 0.6123, "q": 0.6123, "r": 0.3765, "s": 0.5278, "t": 0.3272, "u": 0.5913, "v": 0.562, "w": 0.8184, "x": 0.5459, "y": 0.562, "z": 0.5523, "{": 0.4263, "|": 0.3325, "}": 0.4263, "~": 0.6616, "’": 0.2607, "‘": 0.2607, "“": 0.4404, "”": 0.4404, "–": 0.5, "—": 1, "·": 0.2881, "★": 1, "↓": 0.834, "…": 0.8643 };
+// Rex sets everything in one weight and tracks it in a little.
+const track = (size) => +(size * (size >= 20 ? -0.015 : -0.01)).toFixed(2);
+const measure = (str, size) => [...str].reduce((n, ch) => n + (INTER[ch] ?? 0.6), 0) * size + track(size) * [...str].length;
+const measureMono = (str, size) => [...str].length * size * 0.6;
 
 // --- svg helpers --------------------------------------------------------
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (n) => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString('en-US'));
+const f = (n) => +n.toFixed(2);
 
-function ago(date) {
-  const s = (NOW - date) / 1000;
-  const units = [[86400 * 30, 'mo'], [86400 * 7, 'w'], [86400, 'd'], [3600, 'h'], [60, 'm']];
-  for (const [size, unit] of units) if (s >= size) return `${Math.floor(s / size)}${unit} ago`;
-  return 'just now';
-}
+// Each card is its own image. The README stacks them edge to edge, so a card
+// carries the gutter to its neighbours as clear space: G below it, and half of
+// G on the inner side of a half-width card.
+const G = 6;
+const HALF = (W - G) / 2;
 
-const day = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-// Framed cards carry 16px of clear space below them, so they stack with a
-// gap on the page; GitHub strips any margin set in the markdown.
-function svg(width, height, body, t, title, { frame = true, mono = false, below = frame ? 16 : 0 } = {}) {
+function svg(width, height, body, t, title, { mono = true, defs = '' } = {}) {
   const faces = [
     `@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${FONTS.inter}) format('woff2'); }`,
     mono ? `@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(data:font/woff2;base64,${FONTS.mono}) format('woff2'); }` : '',
   ].filter(Boolean).join('\n  ');
-  const panel = frame
-    ? `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="${t.card}" stroke="${t.line}"/>
-<path d="M14 0.5 H${width - 14}" stroke="${t.glow}"/>`
-    : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height + below}" viewBox="0 0 ${width} ${height + below}" role="img" aria-label="${esc(title)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <style>
   ${faces}
-  text { font-family: ${SANS}; fill: ${t.ink}; font-feature-settings: 'cv11'; }
-  .n { font-feature-settings: 'cv11', 'tnum'; }
+  text { font-family: ${SANS}; fill: ${t.ink}; font-feature-settings: 'cv11'; white-space: pre; }
   .mono { font-family: ${MONO}; font-feature-settings: normal; }
-  .s { fill: ${t.secondary}; }
-  .t { fill: ${t.tertiary}; }
-  .m { font-weight: 510; }
 </style>
-${panel}
+<defs>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" seed="7"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0"/></filter>
+${defs}
+</defs>
 ${body}
 </svg>
 `;
 }
 
+// A rectangle with each corner rounded or square: [top-left, top-right,
+// bottom-right, bottom-left].
+function shape(x, y, w, h, r, [tl, tr, br, bl] = [1, 1, 1, 1]) {
+  const a = (on) => (on ? r : 0);
+  return `M${f(x + a(tl))} ${f(y)}H${f(x + w - a(tr))}${tr ? `A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}` : ''}V${f(y + h - a(br))}${br ? `A${r} ${r} 0 0 1 ${f(x + w - r)} ${f(y + h)}` : ''}H${f(x + a(bl))}${bl ? `A${r} ${r} 0 0 1 ${f(x)} ${f(y + h - r)}` : ''}V${f(y + a(tl))}${tl ? `A${r} ${r} 0 0 1 ${f(x + r)} ${f(y)}` : ''}Z`;
+}
+
+// A pane: the fill, and a faint grain over it.
+function pane(id, d, fill, t, grain = true) {
+  return `<clipPath id="${id}"><path d="${d}"/></clipPath>
+<path d="${d}" fill="${fill}"/>
+${grain ? `<rect width="100%" height="100%" clip-path="url(#${id})" filter="url(#grain)" opacity="${t.grain}" style="mix-blend-mode:overlay"/>` : ''}`;
+}
+
+// One line of text in runs of colour.
+function line(x, y, size, runs, { anchor, cls } = {}) {
+  const spans = runs.map(([s, fill]) => `<tspan style="fill:${fill}">${esc(s)}</tspan>`).join('');
+  return `<text x="${f(x)}" y="${f(y)}" font-size="${size}" letter-spacing="${cls === 'mono' ? 0 : track(size)}"${anchor ? ` text-anchor="${anchor}"` : ''}${cls ? ` class="${cls}"` : ''}>${spans}</text>`;
+}
+
+// Rex's two-tone sentence: the lead in ink, the rest muted, wrapped to width.
+function twoTone(lead, rest, width, size, t) {
+  const words = [...lead.split(' ').map((w) => [w, t.ink]), ...rest.split(' ').map((w) => [w, t.muted])];
+  const lines = [[]];
+  const text = (ws) => ws.map(([w]) => w).join(' ');
+  for (const word of words) {
+    const cur = lines.at(-1);
+    if (cur.length && measure(text([...cur, word]), size) > width * 0.98) lines.push([word]);
+    else cur.push(word);
+  }
+  return lines.map((ws) => {
+    const runs = [];
+    ws.forEach(([w, fill], i) => {
+      const s = (i ? ' ' : '') + w;
+      if (runs.length && runs.at(-1)[1] === fill) runs.at(-1)[0] += s;
+      else runs.push([s, fill]);
+    });
+    return runs;
+  });
+}
+const LH = 22.4; // 17px at Rex's 1.32
+function block(x, firstBaseline, lines, size = 17) {
+  return lines.map((runs, i) => line(x, firstBaseline + i * LH, size, runs)).join('\n');
+}
+
+function icon(x, y, s, r, data, id, type = 'png') {
+  return `<clipPath id="${id}"><rect x="${f(x)}" y="${f(y)}" width="${s}" height="${s}" rx="${r}"/></clipPath>
+<image x="${f(x)}" y="${f(y)}" width="${s}" height="${s}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice" href="data:image/${type};base64,${data}"/>`;
+}
+
+function chip(xRight, y, label, kind, t) {
+  const w = measure(label, 14) + 26;
+  const x = xRight - w;
+  const fill = kind === 'on' ? t.chipOn : kind === 'line' ? 'none' : t.chip;
+  const stroke = kind === 'line' ? ` stroke="${t.rule}"` : '';
+  const ink = kind === 'on' ? t.chipOnInk : t.muted;
+  return [w, `<rect x="${f(x + (kind === 'line' ? 0.5 : 0))}" y="${y + (kind === 'line' ? 0.5 : 0)}" width="${f(w - (kind === 'line' ? 1 : 0))}" height="${kind === 'line' ? 29 : 30}" rx="15" fill="${fill}"${stroke}/>
+${line(x + 13, y + 20, 14, [[label, ink]])}`];
+}
+
+// The dot-matrix logo tile: a dark glass tile, a dim 17×17 grid, and the logo
+// lit in its own colours. The grids were sampled once from each logo.
+function ledTile(x, y, w, h, r, dots, box, mode, id) {
+  const glass = mode === 'dark'
+    ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="1" stop-color="#fff" stop-opacity="0.015"/></linearGradient>`
+    : '';
+  const lit = new Set(dots.map(([i, j]) => `${i},${j}`));
+  const step = box / 17, ox = x + (w - box) / 2, oy = y + (h - box) / 2, k = box / 100;
+  const dim = [];
+  for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) if (!lit.has(`${i},${j}`)) dim.push(`<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(1.1 * k)}"/>`);
+  const on = dots.map(([i, j, fill, rad, op]) => `<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(rad * k)}" fill="${fill}" opacity="${op}"/>`);
+  return `<defs>${glass}
+<filter id="${id}s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity="${mode === 'dark' ? 0.55 : 0.3}"/></filter>
+<filter id="${id}l" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(2.2 * k)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="${mode === 'dark' ? '#1b1d1a' : '#1a1c19'}" filter="url(#${id}s)"/>
+${glass ? `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="url(#${id}g)"/>` : ''}
+<rect x="${f(x + 0.5)}" y="${f(y + 0.5)}" width="${w - 1}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="#fff" stroke-opacity="${mode === 'dark' ? 0.09 : 0.08}"/>
+<path d="M${f(x + r)} ${f(y + 0.75)}H${f(x + w - r)}" stroke="#fff" stroke-opacity="0.12"/>
+<g fill="#fff" opacity="0.07">${dim.join('')}</g>
+<g filter="url(#${id}l)">${on.join('')}</g>`;
+}
+
 // --- cards --------------------------------------------------------------
-//
-// One headline at 40, titles at 15, body at 13 and 14, meta at 12. Weights
-// 400 and 510, one sans and one mono.
 
-// The top of the page: one line and the figures behind it. No frame, so it
-// reads as the page itself.
-function heroCard(data, t) {
-  const all = data.apps.flatMap((a) => a.releases).sort((a, b) => b.at - a.at);
-  const H = 120;
-
-  const head = `<text x="0" y="22" font-size="20" class="m" letter-spacing="${track(20)}">I make apps for the desktop and the web.</text>`;
-  const downloads = data.apps.filter((a) => !a.npm).reduce((n, a) => n + (a.downloads ?? 0), 0);
-  const figures = [
-    [num(downloads), 'Installer downloads'],
-    [num(all.length), 'Releases'],
-    [num(data.contributions), 'Contributions, last 12 months'],
-    [num(data.mergedPrs), 'Merged public PRs'],
-  ];
-  const colW = W / figures.length;
-  const stats = figures
-    .map(([v, l], i) => {
-      const x = i * colW + (i ? 20 : 0);
-      const sep = i ? `<line x1="${i * colW + 0.5}" y1="66" x2="${i * colW + 0.5}" y2="${H - 2}" stroke="${t.rule}"/>` : '';
-      return `${sep}<text x="${x}" y="86" font-size="20" class="m n" letter-spacing="${track(20)}">${esc(v)}</text>
-<text x="${x}" y="110" font-size="13" class="t">${esc(l)}</text>`;
-    })
-    .join('\n');
-
-  const body = `${head}
-<line x1="0" y1="52.5" x2="${W}" y2="52.5" stroke="${t.rule}"/>
-${stats}`;
-  return svg(W, H, body, t,
-    `I make apps for the desktop and the web. ${num(downloads)} installer downloads, ${all.length} releases, ${data.contributions} contributions in the last 12 months, ${data.mergedPrs} merged public pull requests.`,
-    { frame: false, below: 36 });
+// The top of the page: who, and where the apps run.
+function headerCard(user, avatar, t) {
+  const H = 74;
+  let right = W - 24;
+  const chips = [];
+  for (const [label, kind] of [['npm', 'line'], ['Linux'], ['Windows'], ['macOS', 'on']]) {
+    const [w, s] = chip(right, 22, label, kind, t);
+    chips.push(s);
+    right -= w + 6;
+  }
+  const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t)}
+<clipPath id="av"><circle cx="40" cy="37" r="14"/></clipPath>
+<image x="26" y="23" width="28" height="28" clip-path="url(#av)" href="data:${avatar.type};base64,${avatar.data}"/>
+${line(64, 43, 17, [[user.name, t.ink]])}
+${chips.join('\n')}`;
+  return svg(W, H + G, body, t, `${user.name}. Apps for macOS, Windows and Linux, and on npm.`, { mono: false });
 }
 
-// All four apps in one panel, one row each, figures in aligned columns.
-function appsCard(apps, icons, t) {
-  const top = 52, rowH = 64;
-  const H = top + apps.length * rowH + 10;
-  const col = { downloads: 588, stars: 672, released: W - 28 };
-  const head = `<text x="${col.downloads}" y="32" class="t" font-size="12" text-anchor="end">Downloads</text>
-<text x="${col.stars}" y="32" class="t" font-size="12" text-anchor="end">Stars</text>
-<text x="${col.released}" y="32" class="t" font-size="12" text-anchor="end">Released</text>
-<line x1="28" y1="${top - 0.5}" x2="${W - 28}" y2="${top - 0.5}" stroke="${t.rule}"/>`;
-  const rows = apps
-    .map((a, i) => {
-      const y = top + i * rowH;
-      const rule = i < apps.length - 1 ? `<line x1="80" y1="${y + rowH - 0.5}" x2="${W - 28}" y2="${y + rowH - 0.5}" stroke="${t.rule}"/>` : '';
-      const nameW = measure(a.name, 14, 510);
-      return `<image x="28" y="${y + 14}" width="36" height="36" href="data:image/png;base64,${icons[a.repo]}"/>
-<text x="80" y="${y + 28}" font-size="14" class="m" textLength="${nameW.toFixed(1)}" lengthAdjust="spacing">${esc(a.name)}</text>
-<text x="${(80 + nameW + 10).toFixed(1)}" y="${y + 28}" font-size="12" class="mono t">${esc(a.version)}</text>
-<text x="80" y="${y + 47}" class="s" font-size="13">${esc(a.tagline)}</text>
-<text x="${col.downloads}" y="${y + 37}" class="${a.downloads === null ? 's n' : 'n'}" font-size="14" text-anchor="end">${a.downloads === null ? '–' : esc(num(a.downloads))}</text>
-<text x="${col.stars}" y="${y + 37}" class="s n" font-size="14" text-anchor="end">${a.stars > 0 ? esc(num(a.stars)) : '–'}</text>
-<text x="${col.released}" y="${y + 37}" class="t" font-size="13" text-anchor="end">${esc(a.released ? ago(a.released) : '–')}</text>
-${rule}`;
-    })
-    .join('\n');
-  const label = apps.map((a) => `${a.name} ${a.version}, for ${a.platforms.join(', ')}: ${a.tagline}${a.downloads === null ? '' : `, ${a.downloads} downloads`}${a.stars ? `, ${a.stars} stars` : ''}`).join('. ');
-  return svg(W, H, `${head}\n${rows}`, t, `${label}.`, { mono: true });
+// One app: icon, version, a two-tone line, then downloads and platforms.
+function appCard(a, iconData, t, side) {
+  const x0 = side === 'left' ? 0 : W / 2 - HALF;
+  const w = HALF, H = 184, cw = W / 2;
+  const lines = twoTone(`${a.name}.`, `${a.tagline}.`, w - 48, 17, t);
+  const last = 132;
+  const platforms = a.npm ? 'npm' : a.platforms.map((p) => (p === 'the web' ? 'web' : p)).join(' · ');
+  const dl = a.downloads === null ? 'self-hosted' : `${num(a.downloads)} downloads`;
+  const body = `${pane('p', shape(x0, 0, w, H, 14), t.pane, t)}
+${icon(x0 + 24, 22, 46, 10, iconData, 'ic')}
+${line(x0 + w - 24, 34, 12, [[a.version, t.faint]], { anchor: 'end', cls: 'mono' })}
+${block(x0 + 24, last - (lines.length - 1) * LH, lines)}
+${line(x0 + 24, 160, 12, [[dl, t.faint]], { cls: 'mono' })}
+${line(x0 + 24 + measureMono(dl, 12) + 14, 160, 12, [[platforms, t.faint]], { cls: 'mono' })}`;
+  return svg(cw, H + G, body, t, `${a.name} ${a.version}: ${a.tagline}. ${a.downloads === null ? 'Self-hosted' : `${a.downloads} downloads`}, ${platforms}.`);
 }
 
-// Shared header for the web projects: icon, name, one line, one meta label.
-function projectHeader(p, icon, meta, t) {
-  const nameW = measure(p.name, 15, 510);
-  return `<image x="28" y="28" width="44" height="44" href="data:image/png;base64,${icon}"/>
-<text x="88" y="46" font-size="15" class="m" textLength="${nameW.toFixed(1)}" lengthAdjust="spacing">${esc(p.name)}</text>
-<text x="88" y="68" class="s" font-size="14">${esc(p.tagline)}</text>
-<text x="${W - 28}" y="46" class="t" font-size="12" text-anchor="end">${esc(meta)}</text>`;
+const tileW = (W - 48 - 2 * G) / 3;
+
+// Contributions: one pane cut into strips, so each project links on its own.
+// The first strip holds the heading and a lit tile per project.
+function contributionsHead(groups, led, t, mode) {
+  const H = 314;
+  const tiles = groups.map((g, k) => {
+    const tx = 24 + k * (tileW + G), ty = 70;
+    const sub = g.sub ?? `${g.stars} · ★ ${num(g.starCount)}`;
+    return `<rect x="${f(tx)}" y="${ty}" width="${f(tileW)}" height="236" rx="12" fill="${t.tile}"/>
+${ledTile(tx + (tileW - 150) / 2, ty + 22, 150, 124, 22, led[g.org], 100, mode, `t${k}`)}
+${line(tx + 18, ty + 193, 15, [[g.name, t.ink]])}
+${line(tx + 18, ty + 214, 13, [[sub, t.muted]])}`;
+  });
+  const body = `${pane('p', shape(0, 0, W, H, 14, [1, 1, 0, 0]), t.pane, t)}
+${line(30, 46, 20, [['Contributions', t.ink]])}
+${tiles.join('\n')}`;
+  return svg(W, H, body, t, `Contributions to ${groups.map((g) => g.name).join(', ')}.`, { mono: false });
+}
+
+// A project's strip: its name, then its pull requests in a list.
+function contributionsGroup(g, iconData, t, last) {
+  const rowH = 66, top = 39, n = g.prs.length;
+  const H = top + n * rowH + (last ? 24 : 0);
+  const rows = g.prs.map((p, i) => {
+    const y = top + i * rowH;
+    const sep = i ? `<line x1="86" y1="${y + 0.5}" x2="816" y2="${y + 0.5}" stroke="${t.rule}"/>` : '';
+    const cy = y + rowH / 2;
+    return `${sep}
+${icon(40, cy - 16, 32, 9, iconData, `ic${i}`)}
+${line(86, y + 28, 15, [[p.text, t.ink]])}
+${line(86, y + 49, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
+<path d="M797 ${f(cy - 4.5)}l4.5 4.5-4.5 4.5" fill="none" stroke="${t.faint}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+  const body = `${pane('p', shape(0, 0, W, H, 14, last ? [0, 0, 1, 1] : [0, 0, 0, 0]), t.pane, t)}
+${line(30, 27, 13, [[g.name, t.faint]])}
+<rect x="24" y="${top}" width="792" height="${n * rowH}" rx="12" fill="${t.pane2}"/>
+${rows.join('\n')}`;
+  return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`);
+}
+
+// Earthrise: the app in a window on a moonlit backdrop, then the caption.
+function earthriseCard(er, shot, t) {
+  const mediaH = 400;
+  const awardW = 10 + 6 + 8 + measure(er.award, 13) + 12;
+  const lines = twoTone(`${er.name}.`, `${er.tagline}. A team project.`, W - 48 - awardW - 24, 17, t);
+  const capTop = mediaH + 22;
+  const H = capTop + lines.length * LH + 24 - 5;
+  const winW = 660, winX = (W - winW) / 2, winY = 23, barH = 30, shotH = winW * 668 / 1188;
+  const ax = W - 24 - awardW, ay = H - 24 - 28;
+  const defs = `<radialGradient id="m1" cx="0.85" cy="0.1" r="0.8"><stop offset="0" stop-color="#3a4d7c"/><stop offset="0.6" stop-color="#3a4d7c" stop-opacity="0"/></radialGradient>
+<radialGradient id="m2" cx="0" cy="1" r="0.9"><stop offset="0" stop-color="#2a2f3f"/><stop offset="0.6" stop-color="#2a2f3f" stop-opacity="0"/></radialGradient>
+<linearGradient id="m0" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1f2a44"/><stop offset="0.6" stop-color="#151b2b"/><stop offset="1" stop-color="#10131c"/></linearGradient>
+<filter id="ws" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity="0.55"/></filter>`;
+  const media = shape(0, 0, W, mediaH, 14, [1, 1, 0, 0]);
+  const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t, false)}
+<clipPath id="md"><path d="${media}"/></clipPath>
+<g clip-path="url(#md)">
+<rect width="${W}" height="${mediaH}" fill="url(#m0)"/><rect width="${W}" height="${mediaH}" fill="url(#m1)"/><rect width="${W}" height="${mediaH}" fill="url(#m2)"/>
+<rect width="${W}" height="${mediaH}" filter="url(#grain)" opacity="0.1" style="mix-blend-mode:overlay"/>
+<path d="${shape(winX, winY, winW, barH + shotH, 12, [1, 1, 0, 0])}" fill="#121411" filter="url(#ws)"/>
+<circle cx="${winX + 17.5}" cy="${winY + 15}" r="5.5" fill="#ff5f57"/><circle cx="${winX + 35.5}" cy="${winY + 15}" r="5.5" fill="#febc2e"/><circle cx="${winX + 53.5}" cy="${winY + 15}" r="5.5" fill="#28c840"/>
+<image x="${winX}" y="${winY + barH}" width="${winW}" height="${f(shotH)}" href="data:image/jpeg;base64,${shot}"/>
+<path d="${shape(winX + 0.5, winY + 0.5, winW - 1, barH + shotH, 11.5, [1, 1, 0, 0])}" fill="none" stroke="#fff" stroke-opacity="0.08"/>
+</g>
+${block(24, capTop + 16.3, lines)}
+<rect x="${f(ax + 0.5)}" y="${f(ay + 0.5)}" width="${f(awardW - 1)}" height="27" rx="13.5" fill="none" stroke="${t.rule}"/>
+<circle cx="${f(ax + 13)}" cy="${f(ay + 14)}" r="3" fill="#e3b341"/>
+${line(ax + 24, ay + 18.5, 13, [[er.award, t.muted]])}`;
+  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { mono: false, defs });
 }
 
 function wrap(text, width) {
@@ -367,101 +494,113 @@ function wrap(text, width) {
   return lines;
 }
 
-function typeproseCard(tp, icon, t, mode) {
+// typeprose: the app itself, in its own colours, today's passage mid-run.
+function typeproseCard(tp, t, mode) {
   const c = tp.stage[mode];
   const p = tp.passage;
   const CH = 9; // JetBrains Mono at 15px advances exactly 9px a glyph
-  const stageX = 28, stageY = 96, stageW = W - 56, padX = 28;
-  const cols = Math.floor((stageW - padX * 2) / CH);
-  const lines = wrap(p.line, cols).slice(0, 2);
-  const stageH = 46 + lines.length * 30 + 30;
-  const H = stageY + stageH + 28;
+  const sx = 24, sy = 24, sw = W - 48, pad = 28;
+  const lines = wrap(p.line, Math.floor((sw - pad * 2) / CH)).slice(0, 2);
+  const sh = 30 + lines.length * 30 + 16 + 16 + 22;
 
   // Mid-run: about 40% typed, one missed key a few letters back.
-  const total = lines.reduce((n, l) => n + l.length, 0);
-  let caret = Math.round(total * 0.4);
-  while (caret < total && lines.join(' ')[caret - 1] === ' ') caret++;
+  const all = lines.join(' ');
+  let caret = Math.round(all.length * 0.4);
+  while (caret < all.length && all[caret - 1] === ' ') caret++;
   let miss = caret - 5;
-  while (miss > 0 && !/[a-z]/i.test(lines.join(' ')[miss])) miss--;
+  while (miss > 0 && !/[a-z]/i.test(all[miss])) miss--;
 
   let offset = 0;
-  const text = lines
-    .map((line, li) => {
-      const y = stageY + 48 + li * 30;
-      const x = stageX + padX;
-      const spans = [...line].map((ch, i) => {
-        const k = offset + i;
-        const fill = k === miss ? c.error : k < caret ? c.typed : c.pending;
-        return `<tspan style="fill:${fill}">${esc(ch)}</tspan>`;
-      });
-      let extra = '';
-      if (miss >= offset && miss < offset + line.length) {
-        extra += `<rect x="${x + (miss - offset) * CH}" y="${y + 5}" width="${CH}" height="1.5" fill="${c.error}"/>`;
-      }
-      if (caret >= offset && caret <= offset + line.length) {
-        extra += `<rect x="${x + (caret - offset) * CH - 1}" y="${y - 16}" width="2" height="21" rx="1" fill="${c.caret}"/>`;
-      }
-      offset += line.length + 1;
-      return `<text x="${x}" y="${y}" class="mono" font-size="15" textLength="${line.length * CH}" lengthAdjust="spacing">${spans.join('')}</text>${extra}`;
-    })
-    .join('\n');
+  const text = lines.map((ln, li) => {
+    const y = sy + 30 + li * 30 + 20;
+    const x = sx + pad;
+    const spans = [...ln].map((ch, i) => {
+      const k = offset + i;
+      return `<tspan style="fill:${k === miss ? c.error : k < caret ? c.typed : c.pending}">${esc(ch)}</tspan>`;
+    });
+    let extra = '';
+    if (miss >= offset && miss < offset + ln.length) extra += `<rect x="${x + (miss - offset) * CH}" y="${y + 5}" width="${CH}" height="1.5" fill="${c.error}"/>`;
+    if (caret >= offset && caret <= offset + ln.length) extra += `<rect x="${x + (caret - offset) * CH - 1}" y="${y - 16}" width="2" height="21" rx="1" fill="${c.caret}"/>`;
+    offset += ln.length + 1;
+    return `<text x="${x}" y="${y}" class="mono" font-size="15" textLength="${ln.length * CH}" lengthAdjust="spacing">${spans.join('')}</text>${extra}`;
+  }).join('\n');
 
-  const meta = `${tp.stack} · ${num(tp.passages)} passages · ${num(tp.commits)} commits`;
-  const body = `${projectHeader(tp, icon, meta, t)}
-<rect x="${stageX + 0.5}" y="${stageY + 0.5}" width="${stageW - 1}" height="${stageH - 1}" rx="10" fill="${c.bg}" stroke="${c.line}"/>
+  const footY = sy + 30 + lines.length * 30 + 16 + 12;
+  const cap = twoTone(`${tp.name}.`, `${tp.tagline}.`, 520, 17, t);
+  const capTop = sy + sh + 20;
+  const H = capTop + cap.length * LH + 22 - 5;
+  const meta = `${tp.stack.split(/, | and /).join(' · ')} · ${num(tp.passages)} passages`;
+  const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t)}
+<rect x="${sx + 0.5}" y="${sy + 0.5}" width="${sw - 1}" height="${sh - 1}" rx="10" fill="${c.bg}" stroke="${c.line}"/>
 ${text}
-<text x="${stageX + padX}" y="${stageY + stageH - 24}" font-size="12" style="fill:${c.pending}">${esc(p.author)}, ${esc(p.title)}</text>
-<text x="${stageX + stageW - padX}" y="${stageY + stageH - 24}" font-size="12" style="fill:${c.pending}" text-anchor="end">Today’s passage</text>`;
-  return svg(W, H, body, t, `typeprose: ${tp.tagline}. Today's passage: “${p.line}” ${p.author}, ${p.title}.`, { mono: true });
+${line(sx + pad, footY, 12, [[`${p.author}, ${p.title}`, c.pending]])}
+${line(sx + sw - pad, footY, 12, [['Today’s passage', c.pending]], { anchor: 'end' })}
+${block(24, capTop + 16.3, cap)}
+${line(W - 24, capTop + 16.3 + (cap.length - 1) * LH, 12, [[meta, t.faint]], { anchor: 'end', cls: 'mono' })}`;
+  return svg(W, f(H) + G, body, t, `${tp.name}: ${tp.tagline}. Today's passage: “${p.line}” ${p.author}, ${p.title}.`);
 }
 
-// The award, top right on the screenshot. The place is a solid gold tab, the
-// only warm block on a grey moon, so it reads first; the event sits beside it
-// on dark glass. The same in both themes, since it sits on the image.
-function awardBadge([title, sub], right, top) {
-  const size = 13, padX = 13, icon = 15, gap = 7, h = 34, r = 8;
-  const gold = '#f2c94c', ink = '#1a1406';
-  const titleW = measure(title, size, 600);
-  const subW = measure(sub, size);
-  const goldW = padX + icon + gap + titleW + padX;
-  const w = goldW + padX + subW + padX;
-  const x = right - w, cy = top + h / 2, base = cy + 4.8;
-  const tx = x + padX + icon + gap;
-  const f = (n) => n.toFixed(1);
-  const trophy = 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z';
-  return `<rect x="${f(x)}" y="${top}" width="${f(w)}" height="${h}" rx="${r}" fill="#0f1011" fill-opacity="0.9"/>
-<path d="M${f(x + r)} ${top}H${f(x + goldW)}V${top + h}H${f(x + r)}A${r} ${r} 0 0 1 ${f(x)} ${top + h - r}V${top + r}A${r} ${r} 0 0 1 ${f(x + r)} ${top}Z" fill="${gold}"/>
-<rect x="${f(x + 0.5)}" y="${top + 0.5}" width="${f(w - 1)}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="${gold}" stroke-opacity="0.6"/>
-<path d="${trophy}" transform="translate(${f(x + padX)} ${cy - icon / 2}) scale(${icon / 24})" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="${f(tx)}" y="${base}" font-size="${size}" textLength="${f(titleW)}" lengthAdjust="spacing" style="fill:${ink};font-weight:600">${esc(title)}</text>
-<text x="${f(x + goldW + padX)}" y="${base}" font-size="${size}" textLength="${f(subW)}" lengthAdjust="spacing" style="fill:#e6e8eb">${esc(sub)}</text>`;
+// The last row: RealSoft on the left, how to install on the right. Both halves
+// take the taller caption so the row lines up.
+const halfCaps = (t) => [
+  twoTone(`${REALSOFT.name}.`, REALSOFT.text, HALF - 48, 17, t),
+  twoTone('Install.', 'Homebrew for the Mac apps, npm for Counterpart. Windows and Linux builds are on each app’s page.', HALF - 48, 17, t),
+];
+const halfH = (t) => 196 + 20 + Math.max(...halfCaps(t).map((c) => c.length)) * LH + 22 - 5;
+
+function realsoftCard(led, t, mode) {
+  const H = halfH(t), cap = halfCaps(t)[0];
+  const media = shape(0, 0, HALF, 196, 14, [1, 1, 0, 0]);
+  const tx = (HALF - 132) / 2, ty = 30;
+  const body = `${pane('p', shape(0, 0, HALF, H, 14), t.pane, t, false)}
+${pane('m', media, t.pane2, t)}
+${ledTile(tx, ty, 132, 104, 20, led.realsoft, 84, mode, 'rs')}
+${line(HALF / 2, ty + 104 + 28, 12, [[REALSOFT.meta, t.faint]], { anchor: 'middle', cls: 'mono' })}
+${block(24, 196 + 20 + 16.3, cap)}`;
+  return svg(W / 2, f(H) + G, body, t, `${REALSOFT.name}: ${REALSOFT.text} ${REALSOFT.meta}.`);
 }
 
-function earthriseCard(er, icon, shot, t) {
-  const imgX = 28, imgY = 96, imgW = W - 56, imgH = 420;
-  const H = imgY + imgH + 28;
-  const meta = `${er.stack} · ${num(er.commits)} commits`;
-  const body = `${projectHeader(er, icon, meta, t)}
-<clipPath id="shot"><rect x="${imgX}" y="${imgY}" width="${imgW}" height="${imgH}" rx="10"/></clipPath>
-<image x="${imgX}" y="${imgY}" width="${imgW}" height="${imgH}" clip-path="url(#shot)" preserveAspectRatio="xMidYMin slice" href="data:image/jpeg;base64,${shot}"/>
-<rect x="${imgX + 0.5}" y="${imgY + 0.5}" width="${imgW - 1}" height="${imgH - 1}" rx="10" fill="none" stroke="${t.line}"/>
-${awardBadge(er.award, imgX + imgW - 14, imgY + 14)}`;
-  return svg(W, H, body, t, `Earthrise: ${er.tagline}. A team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { mono: true });
+function installCard(t) {
+  const H = halfH(t), cap = halfCaps(t)[1];
+  const x0 = W / 2 - HALF;
+  const media = shape(x0, 0, HALF, 196, 14, [1, 1, 0, 0]);
+  const lh = 24.4, top = (196 - INSTALL.length * lh) / 2;
+  const cmds = INSTALL.map(([cmd, verb, flag, arg], i) => {
+    const y = top + i * lh + 16.5;
+    const runs = [['$ ', t.faint], [cmd, t.cmd], [` ${verb} `, t.ink], [flag, t.flag], [` ${arg}`, t.ink]];
+    return line(x0 + 24, y, 12.5, runs, { cls: 'mono' });
+  });
+  const body = `${pane('p', shape(x0, 0, HALF, H, 14), t.pane, t, false)}
+${pane('m', media, t.pane2, t, false)}
+${cmds.join('\n')}
+${block(x0 + 24, 196 + 20 + 16.3, cap)}`;
+  return svg(W / 2, f(H) + G, body, t, `Install: ${INSTALL.map((c) => c.join(' ')).join('; ')}. Windows and Linux builds are on each app's page.`);
 }
 
 // --- main ---------------------------------------------------------------
 
 const data = await load();
+const asset = async (name) => (await readFile(new URL(`../assets/${name}`, import.meta.url))).toString('base64');
 const icons = Object.fromEntries(
-  await Promise.all([...APPS, TYPEPROSE, EARTHRISE].map(async (a) => [a.repo, (await readFile(new URL(`../assets/${a.repo}.png`, import.meta.url))).toString('base64')])),
+  await Promise.all([...APPS.map((a) => a.repo), ...CONTRIBUTIONS.map((c) => c.org)].map(async (k) => [k, await asset(`${k}.png`)])),
 );
-const shot = (await readFile(new URL('../assets/earthrise.jpg', import.meta.url))).toString('base64');
+const shot = await asset('earthrise.jpg');
+const led = JSON.parse(await readFile(new URL('../assets/led.json', import.meta.url), 'utf8'));
+const avatarRes = await fetch(`${data.user.avatar}${data.user.avatar.includes('?') ? '&' : '?'}s=64`);
+if (!avatarRes.ok) throw new Error(`avatar: ${avatarRes.status}`);
+const avatar = { type: avatarRes.headers.get('content-type') ?? 'image/png', data: Buffer.from(await avatarRes.arrayBuffer()).toString('base64') };
+
 await mkdir(OUT, { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) {
-  await writeFile(join(OUT, `hero-${mode}.svg`), heroCard(data, t));
-  await writeFile(join(OUT, `apps-${mode}.svg`), appsCard(data.apps, icons, t));
-  await writeFile(join(OUT, `typeprose-${mode}.svg`), typeproseCard(data.typeprose, icons.typeprose, t, mode));
-  await writeFile(join(OUT, `earthrise-${mode}.svg`), earthriseCard(data.earthrise, icons.earthrise, shot, t));
+  const out = (name, body) => writeFile(join(OUT, `${name}-${mode}.svg`), body);
+  await out('header', headerCard(data.user, avatar, t));
+  for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left'));
+  await out('contributions', contributionsHead(data.contributions, led, t, mode));
+  for (const [i, g] of data.contributions.entries()) await out(`contributions-${g.key}`, contributionsGroup(g, icons[g.org], t, i === data.contributions.length - 1));
+  await out('earthrise', earthriseCard(data.earthrise, shot, t));
+  await out('typeprose', typeproseCard(data.typeprose, t, mode));
+  await out('realsoft', realsoftCard(led, t, mode));
+  await out('install', installCard(t));
 }
 await writeFile(join(OUT, 'data.json'), JSON.stringify({ generated: NOW, ...data, apps: data.apps.map(({ releases, ...a }) => ({ ...a, releases: releases.length })) }, null, 2) + '\n');
-console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads}dl`).join(', ')}; ${data.mergedPrs} merged PRs`);
+console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads}dl`).join(', ')}`);
