@@ -59,6 +59,7 @@ const CONTRIBUTIONS = [
     key: 'paseo', name: 'Paseo', org: 'getpaseo', stars: 'getpaseo/paseo',
     link: 'https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim',
     prs: [
+      { n: 13030, area: 'server', text: 'Self-hosted forges without a gh login are no longer taken for GitHub Enterprise.' },
       { n: 13024, area: 'plugins', text: 'Worktrees open when a worktree manager already copied their symlinks.' },
       { n: 12993, area: 'desktop', text: 'Remote browser tabs work on macOS when a broken lsof is on PATH.' },
     ],
