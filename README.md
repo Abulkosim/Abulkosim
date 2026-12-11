@@ -1,17 +1,17 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/apps-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Counterpart, lets your AI agent talk to someone else's AI agent. Stet, a daily briefing for people who build with AI. Tonearm, a mini player for the Spotify desktop app in the menu bar. Weir, internet speed and connection checks from the menu bar. With downloads, stars and the last release of each." width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/apps-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/apps-light.svg" alt="Apps: Margin, Claude Code and Codex usage limits across accounts. Wick, keeps your computer awake. Counterpart, lets your AI agent talk to someone else's AI agent. Stet, a daily briefing for people who build with AI. Tonearm, a mini player for the Spotify desktop app in the menu bar. Weir, internet speed and connection checks from the menu bar. With downloads, stars and the last release of each." width="840" />
 </picture>
 <a href="https://github.com/Abulkosim/typeprose">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/typeprose-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/typeprose-light.svg" alt="typeprose: typing practice on real prose from public-domain books, showing today's passage mid-run" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/typeprose-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/typeprose-light.svg" alt="typeprose: typing practice on real prose from public-domain books, showing today's passage mid-run" width="840" />
 </picture>
 </a>
 <a href="https://github.com/Abulkosim/earthrise">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/earthrise-dark.svg" />
-  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/98eb8958b268158bba1d2d2265c3b8beac06c176/earthrise-light.svg" alt="Earthrise: sunlight, Earth contact and power at the Moon's south pole, a team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next, with a screenshot of the app" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/earthrise-dark.svg" />
+  <img src="https://raw.githubusercontent.com/Abulkosim/Abulkosim/6f8b4302cc622284253091d71a15238107ac3dab/earthrise-light.svg" alt="Earthrise: sunlight, Earth contact and power at the Moon's south pole, a team project that took first place in Uzbekistan at NASA Space Apps 2026 and goes to the global round next, with a screenshot of the app" width="840" />
 </picture>
 </a>
 
