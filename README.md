@@ -32,6 +32,7 @@ Margin and the Windows and Linux builds are on each app's page: [Margin](https:/
 
 ### Contributions
 
+- **[Paseo](https://github.com/getpaseo/paseo/pull/12993)** Remote browser tabs work on macOS when a broken `lsof` is on PATH.
 - **[Tauri positioner](https://github.com/tauri-apps/plugins-workspace/pull/3839)** Tray windows open on the tray's monitor on macOS.
 - **[Tauri autostart](https://github.com/tauri-apps/plugins-workspace/pull/3830)** Launch at login through SMAppService on macOS.
 - **[tao](https://github.com/tauri-apps/tao/pull/1460)** The cursor position uses its own monitor's scale on macOS.
