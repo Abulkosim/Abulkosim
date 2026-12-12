@@ -52,9 +52,16 @@ const PLATFORM = [
   [/\.(deb|rpm|AppImage)$/, 'Linux'],
 ];
 
-// Contributions, grouped by project. Hand-written, one line per pull request;
-// the star counts are live.
+// Contributions, grouped by project, the project with the newest pull request
+// first. Hand-written, one line per pull request; the star counts are live.
 const CONTRIBUTIONS = [
+  {
+    key: 'nuxt', name: 'Nuxt', org: 'nuxt', stars: 'nuxt/nuxt',
+    link: 'https://github.com/nuxt/nuxt/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 37522, area: 'pages', text: 'With overlapping page transitions, the new page starts at the top instead of jumping there later.' },
+    ],
+  },
   {
     key: 'paseo', name: 'Paseo', org: 'getpaseo', stars: 'getpaseo/paseo',
     link: 'https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim',
@@ -413,12 +420,12 @@ ${line(x0 + 24 + measureMono(dl, 12) + 14, 160, 12, [[platforms, t.faint]], { cl
   return svg(cw, H + G, body, t, `${a.name} ${a.version}: ${a.tagline}. ${a.downloads === null ? 'Self-hosted' : `${a.downloads} downloads`}, ${platforms}.`);
 }
 
-const tileW = (W - 48 - 2 * G) / 3;
 
 // Contributions: one pane cut into strips, so each project links on its own.
 // The first strip holds the heading and a lit tile per project.
 function contributionsHead(groups, led, t, mode) {
   const H = 314;
+  const tileW = (W - 48 - (groups.length - 1) * G) / groups.length;
   const tiles = groups.map((g, k) => {
     const tx = 24 + k * (tileW + G), ty = 70;
     const sub = g.sub ?? `${g.stars} · ★ ${num(g.starCount)}`;
