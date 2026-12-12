@@ -1,0 +1,241 @@
+{
+  "generated": "2026-12-12T13:10:00.319Z",
+  "user": {
+    "login": "Abulkosim",
+    "name": "abulkosim",
+    "avatar": "https://avatars.githubusercontent.com/u/72679180?v=4"
+  },
+  "apps": [
+    {
+      "repo": "margin",
+      "name": "Margin",
+      "tagline": "Claude Code and Codex usage limits, across accounts",
+      "stars": 4,
+      "forks": 1,
+      "version": "v0.12.0",
+      "released": "2026-11-22T20:55:27.000Z",
+      "downloads": 232,
+      "platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "releases": 20
+    },
+    {
+      "repo": "wick",
+      "name": "Wick",
+      "tagline": "Keeps your computer awake, for a time or while an app runs",
+      "stars": 3,
+      "forks": 0,
+      "version": "v0.9.1",
+      "released": "2026-11-21T19:52:35.000Z",
+      "downloads": 132,
+      "platforms": [
+        "macOS",
+        "Windows",
+        "Linux"
+      ],
+      "releases": 11
+    },
+    {
+      "repo": "counterpart",
+      "name": "Counterpart",
+      "tagline": "Lets your AI agent talk to someone else’s AI agent",
+      "npm": "@abulkosim/counterpart",
+      "since": "2026-11-01",
+      "platforms": [
+        "Node 24"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "version": "v0.4.0",
+      "released": "2026-11-22T19:12:49.000Z",
+      "downloads": 400,
+      "releases": 4
+    },
+    {
+      "repo": "stet",
+      "name": "Stet",
+      "tagline": "A daily briefing for people who build with AI",
+      "downloads": null,
+      "platforms": [
+        "the web"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "version": "v0.1.0",
+      "released": "2026-12-06T18:35:52.000Z",
+      "releases": 1
+    },
+    {
+      "repo": "tonearm",
+      "name": "Tonearm",
+      "tagline": "A mini player for the Spotify desktop app, in the menu bar",
+      "stars": 1,
+      "forks": 0,
+      "version": "v0.4.1",
+      "released": "2026-11-22T18:59:58.000Z",
+      "downloads": 103,
+      "platforms": [
+        "macOS"
+      ],
+      "releases": 9
+    },
+    {
+      "repo": "weir",
+      "name": "Weir",
+      "tagline": "Internet speed and connection checks from the menu bar",
+      "stars": 0,
+      "forks": 0,
+      "version": "v0.8.1",
+      "released": "2026-11-22T07:00:21.000Z",
+      "downloads": 88,
+      "platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "releases": 12
+    }
+  ],
+  "typeprose": {
+    "repo": "typeprose",
+    "name": "typeprose",
+    "tagline": "Typing practice on real prose from public-domain books",
+    "stack": "React, Fastify and Postgres",
+    "stage": {
+      "light": {
+        "bg": "#f4f1ea",
+        "line": "#e7e2d6",
+        "typed": "#1c1b19",
+        "pending": "#9a9385",
+        "caret": "#b07d1e",
+        "error": "#b23a3a"
+      },
+      "dark": {
+        "bg": "#141311",
+        "line": "#24221e",
+        "typed": "#ebe6dc",
+        "pending": "#6b665d",
+        "caret": "#d1a24a",
+        "error": "#c25555"
+      }
+    },
+    "stars": 1,
+    "commits": 136,
+    "passages": 140,
+    "pushed": "2026-11-29T18:26:36.000Z",
+    "passage": {
+      "author": "Jack London",
+      "title": "The Call of the Wild",
+      "text": "And this was the manner of dog Buck was in the fall of 1897, when the Klondike strike dragged men from all the world into the frozen North. But Buck did not read the newspapers, and he did not know that Manuel, one of the gardener's helpers, was an undesirable acquaintance.",
+      "line": "And this was the manner of dog Buck was in the fall of 1897, when the Klondike strike dragged men from all the world into the frozen North."
+    }
+  },
+  "earthrise": {
+    "repo": "earthrise",
+    "name": "Earthrise",
+    "tagline": "Sunlight, Earth contact and power at the Moon’s south pole",
+    "stack": "Team project · TypeScript, WebGL 2 and Python",
+    "award": "1st place, NASA Space Apps 2026 · Uzbekistan",
+    "stars": 0,
+    "commits": 119,
+    "pushed": "2026-11-15T05:46:48.000Z"
+  },
+  "contributions": [
+    {
+      "key": "symfony",
+      "name": "Symfony",
+      "org": "symfony",
+      "stars": "symfony/monolog-bundle",
+      "link": "https://github.com/symfony/monolog-bundle/pulls?q=is%3Apr+author%3AAbulkosim",
+      "prs": [
+        {
+          "n": 589,
+          "area": "monolog-bundle · mailer",
+          "text": "Mailer log alerts can take their recipient list from an environment variable."
+        }
+      ],
+      "starCount": 2911
+    },
+    {
+      "key": "nuxt",
+      "name": "Nuxt",
+      "org": "nuxt",
+      "stars": "nuxt/nuxt",
+      "link": "https://github.com/nuxt/nuxt/pulls?q=is%3Apr+author%3AAbulkosim",
+      "prs": [
+        {
+          "n": 37522,
+          "area": "pages",
+          "text": "With overlapping page transitions, the new page starts at the top instead of jumping there later."
+        }
+      ],
+      "starCount": 61132
+    },
+    {
+      "key": "paseo",
+      "name": "Paseo",
+      "org": "getpaseo",
+      "stars": "getpaseo/paseo",
+      "link": "https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim",
+      "prs": [
+        {
+          "n": 13030,
+          "area": "server",
+          "text": "Self-hosted forges without a gh login are no longer taken for GitHub Enterprise."
+        },
+        {
+          "n": 13024,
+          "area": "plugins",
+          "text": "Worktrees open when a worktree manager already copied their symlinks."
+        },
+        {
+          "n": 12993,
+          "area": "desktop",
+          "text": "Remote browser tabs work on macOS when a broken lsof is on PATH."
+        }
+      ],
+      "starCount": 27906
+    },
+    {
+      "key": "tauri",
+      "name": "Tauri",
+      "org": "tauri-apps",
+      "sub": "tao · plugins-workspace",
+      "link": "https://github.com/search?q=org%3Atauri-apps+author%3AAbulkosim+is%3Apr&type=pullrequests",
+      "prs": [
+        {
+          "n": 3839,
+          "area": "plugins-workspace · positioner",
+          "text": "Tray windows open on the tray’s monitor on macOS."
+        },
+        {
+          "n": 3830,
+          "area": "plugins-workspace · autostart",
+          "text": "Launch at login through SMAppService on macOS."
+        },
+        {
+          "n": 1460,
+          "area": "tao",
+          "text": "The cursor position uses its own monitor’s scale on macOS."
+        }
+      ],
+      "starCount": null
+    },
+    {
+      "key": "vueuse",
+      "name": "VueUse",
+      "org": "vueuse",
+      "stars": "vueuse/vueuse",
+      "link": "https://github.com/vueuse/vueuse/pulls?q=is%3Apr+author%3AAbulkosim",
+      "prs": [
+        {
+          "n": 5639,
+          "area": "useWebWorkerFn",
+          "text": "useWebWorkerFn rejects its pending promise when the worker is terminated."
+        }
+      ],
+      "starCount": 22396
+    }
+  ]
+}
