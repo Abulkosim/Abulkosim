@@ -56,6 +56,13 @@ const PLATFORM = [
 // first. Hand-written, one line per pull request; the star counts are live.
 const CONTRIBUTIONS = [
   {
+    key: 'symfony', name: 'Symfony', org: 'symfony', stars: 'symfony/monolog-bundle',
+    link: 'https://github.com/symfony/monolog-bundle/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 589, area: 'monolog-bundle · mailer', text: 'Mailer log alerts can take their recipient list from an environment variable.' },
+    ],
+  },
+  {
     key: 'nuxt', name: 'Nuxt', org: 'nuxt', stars: 'nuxt/nuxt',
     link: 'https://github.com/nuxt/nuxt/pulls?q=is%3Apr+author%3AAbulkosim',
     prs: [
@@ -423,16 +430,20 @@ ${line(x0 + 24 + measureMono(dl, 12) + 14, 160, 12, [[platforms, t.faint]], { cl
 
 // Contributions: one pane cut into strips, so each project links on its own.
 // The first strip holds the heading and a lit tile per project.
+// The tiles share the row, so each holds only the lit logo and the name; the
+// repository and its stars sit on the project's strip below.
+const stars = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const groupMeta = (g) => g.sub ?? `${g.stars} · ★ ${stars(g.starCount)}`;
 function contributionsHead(groups, led, t, mode) {
-  const H = 314;
   const tileW = (W - 48 - (groups.length - 1) * G) / groups.length;
-  const tiles = groups.map((g, k) => {
-    const tx = 24 + k * (tileW + G), ty = 70;
-    const sub = g.sub ?? `${g.stars} · ★ ${num(g.starCount)}`;
-    return `<rect x="${f(tx)}" y="${ty}" width="${f(tileW)}" height="236" rx="12" fill="${t.tile}"/>
-${ledTile(tx + (tileW - 150) / 2, ty + 22, 150, 124, 22, led[g.org], 100, mode, `t${k}`)}
-${line(tx + 18, ty + 193, 15, [[g.name, t.ink]])}
-${line(tx + 18, ty + 214, 13, [[sub, t.muted]])}`;
+  const ledW = Math.min(150, tileW - 26), ledH = ledW * 124 / 150, k = ledW / 150;
+  const tileH = 20 + ledH + 56, ty = 70;
+  const H = ty + tileH + 8;
+  const tiles = groups.map((g, i) => {
+    const tx = 24 + i * (tileW + G), lx = tx + (tileW - ledW) / 2;
+    return `<rect x="${f(tx)}" y="${ty}" width="${f(tileW)}" height="${f(tileH)}" rx="12" fill="${t.tile}"/>
+${ledTile(lx, ty + 20, f(ledW), f(ledH), f(22 * k), led[g.org], 100 * k, mode, `t${i}`)}
+${line(lx + 2, ty + tileH - 20, 15, [[g.name, t.ink]])}`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, [1, 1, 0, 0]), t.pane, t)}
 ${line(30, 46, 20, [['Contributions', t.ink]])}
@@ -456,6 +467,7 @@ ${line(86, y + 49, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, last ? [0, 0, 1, 1] : [0, 0, 0, 0]), t.pane, t)}
 ${line(30, 27, 13, [[g.name, t.faint]])}
+${line(W - 30, 27, 12, [[groupMeta(g), t.faint]], { anchor: 'end', cls: 'mono' })}
 <rect x="24" y="${top}" width="792" height="${n * rowH}" rx="12" fill="${t.pane2}"/>
 ${rows.join('\n')}`;
   return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`);
