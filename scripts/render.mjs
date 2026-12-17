@@ -56,6 +56,23 @@ const PLATFORM = [
 // first. Hand-written, one line per pull request; the star counts are live.
 const CONTRIBUTIONS = [
   {
+    key: 'paseo', name: 'Paseo', org: 'getpaseo', stars: 'getpaseo/paseo',
+    link: 'https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 13631, area: 'app', text: 'The copy button no longer covers the code in code blocks.' },
+      { n: 13030, area: 'server', text: 'Self-hosted forges without a gh login are no longer taken for GitHub Enterprise.' },
+      { n: 13024, area: 'plugins', text: 'Worktrees open when a worktree manager already copied their symlinks.' },
+      { n: 12993, area: 'desktop', text: 'Remote browser tabs work on macOS when a broken lsof is on PATH.' },
+    ],
+  },
+  {
+    key: 'orca', name: 'Orca', org: 'orca', stars: 'stablyai/orca',
+    link: 'https://github.com/stablyai/orca/pulls?q=is%3Apr+author%3AAbulkosim',
+    prs: [
+      { n: 71656, area: 'shell', text: 'Script links in the terminal open in your default code editor on macOS.' },
+    ],
+  },
+  {
     key: 'symfony', name: 'Symfony', org: 'symfony', stars: 'symfony/monolog-bundle',
     link: 'https://github.com/symfony/monolog-bundle/pulls?q=is%3Apr+author%3AAbulkosim',
     prs: [
@@ -67,15 +84,6 @@ const CONTRIBUTIONS = [
     link: 'https://github.com/nuxt/nuxt/pulls?q=is%3Apr+author%3AAbulkosim',
     prs: [
       { n: 37522, area: 'pages', text: 'With overlapping page transitions, the new page starts at the top instead of jumping there later.' },
-    ],
-  },
-  {
-    key: 'paseo', name: 'Paseo', org: 'getpaseo', stars: 'getpaseo/paseo',
-    link: 'https://github.com/getpaseo/paseo/pulls?q=is%3Apr+author%3AAbulkosim',
-    prs: [
-      { n: 13030, area: 'server', text: 'Self-hosted forges without a gh login are no longer taken for GitHub Enterprise.' },
-      { n: 13024, area: 'plugins', text: 'Worktrees open when a worktree manager already copied their symlinks.' },
-      { n: 12993, area: 'desktop', text: 'Remote browser tabs work on macOS when a broken lsof is on PATH.' },
     ],
   },
   {
