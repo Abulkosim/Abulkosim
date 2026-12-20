@@ -4,6 +4,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const USER = 'Abulkosim';
 const OUT = process.argv[2] ?? 'out';
@@ -245,14 +247,13 @@ async function load() {
       };
     }),
   );
-  const [user, typeprose, earthrise, stars] = await Promise.all([
-    gh(`/users/${USER}`),
+  const [typeprose, earthrise, stars] = await Promise.all([
     loadTypeprose(),
     loadEarthrise(),
     Promise.all(CONTRIBUTIONS.map(async (c) => (c.stars ? (await gh(`/repos/${c.stars}`)).stargazers_count : null))),
   ]);
   const contributions = CONTRIBUTIONS.map((c, i) => ({ ...c, starCount: stars[i] }));
-  return { user: { login: user.login, name: user.name ?? user.login, avatar: user.avatar_url }, apps, typeprose, earthrise, contributions };
+  return { apps, typeprose, earthrise, contributions };
 }
 
 // --- type ---------------------------------------------------------------
@@ -260,17 +261,17 @@ async function load() {
 // Inter and JetBrains Mono (both under the SIL Open Font License) are embedded
 // in every card, so the cards set the same way on every machine. The workflow
 // fetches the latin subsets from npm into assets/fonts; the hashes pin them.
+// Each card carries only the glyphs it sets (scripts/subset.py), which keeps
+// the cards light enough to load quickly on a slow connection.
 
 const FONT_FILES = {
   inter: ['inter.woff2', 'f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af'],
   mono: ['jetbrains-mono.woff2', '14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb'],
 };
-const FONTS = {};
-for (const [key, [file, sha256]] of Object.entries(FONT_FILES)) {
+for (const [file, sha256] of Object.values(FONT_FILES)) {
   const bytes = await readFile(new URL(`../assets/fonts/${file}`, import.meta.url));
   const actual = createHash('sha256').update(bytes).digest('hex');
   if (actual !== sha256) throw new Error(`assets/fonts/${file}: sha256 ${actual}, expected ${sha256}`);
-  FONTS[key] = bytes.toString('base64');
 }
 const SANS = `Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
 const MONO = `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
@@ -295,15 +296,50 @@ const f = (n) => +n.toFixed(2);
 const G = 6;
 const HALF = (W - G) / 2;
 
-function svg(width, height, body, t, title, { mono = true, defs = '' } = {}) {
-  const faces = [
-    `@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${FONTS.inter}) format('woff2'); }`,
-    mono ? `@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(data:font/woff2;base64,${FONTS.mono}) format('woff2'); }` : '',
-  ].filter(Boolean).join('\n  ');
+// The font faces are left as markers here and filled in by embedFonts once
+// every card is drawn, so one subsetting run serves them all.
+const FACE = {
+  inter: (data) => `@font-face { font-family: Inter; font-weight: 400; src: url(data:font/woff2;base64,${data}) format('woff2'); }`,
+  mono: (data) => `@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(data:font/woff2;base64,${data}) format('woff2'); }`,
+};
+const unesc = (s) => s.replace(/&(amp|lt|gt|quot);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[e]);
+// The characters a card sets, by face.
+function glyphs(card) {
+  const used = { inter: new Set(), mono: new Set() };
+  for (const [, attrs, inner] of card.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+    for (const ch of unesc(inner.replace(/<[^>]*>/g, ''))) used[/class="mono"/.test(attrs) ? 'mono' : 'inter'].add(ch);
+  }
+  return Object.fromEntries(Object.entries(used).map(([k, v]) => [k, [...v].sort().join('')]));
+}
+function embedFonts(cards) {
+  const sets = cards.map(glyphs);
+  const jobs = [];
+  const index = new Map();
+  for (const set of sets) {
+    for (const [font, text] of Object.entries(set)) {
+      const key = `${font}:${text}`;
+      if (text && !index.has(key)) index.set(key, jobs.push({ font, text }) - 1);
+    }
+  }
+  const run = spawnSync(process.env.PYTHON ?? 'python3', [fileURLToPath(new URL('subset.py', import.meta.url))], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    input: JSON.stringify(jobs),
+    maxBuffer: 64 << 20,
+  });
+  if (run.status !== 0) throw new Error(`subset.py: ${run.stderr}`);
+  const out = JSON.parse(run.stdout);
+  return cards.map((card, i) => card.replace(/^  \/\*face:(inter|mono)\*\/\n/gm, (_, font) => {
+    const text = sets[i][font];
+    return text ? `  ${FACE[font](out[index.get(`${font}:${text}`)])}\n` : '';
+  }));
+}
+
+function svg(width, height, body, t, title, { defs = '' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <style>
-  ${faces}
+  /*face:inter*/
+  /*face:mono*/
   text { font-family: ${SANS}; fill: ${t.ink}; font-feature-settings: 'cv11'; white-space: pre; }
   .mono { font-family: ${MONO}; font-feature-settings: normal; }
 </style>
@@ -366,72 +402,44 @@ function icon(x, y, s, r, data, id, type = 'png') {
 <image x="${f(x)}" y="${f(y)}" width="${s}" height="${s}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice" href="data:image/${type};base64,${data}"/>`;
 }
 
-function chip(xRight, y, label, kind, t) {
-  const w = measure(label, 14) + 26;
-  const x = xRight - w;
-  const fill = kind === 'on' ? t.chipOn : kind === 'line' ? 'none' : t.chip;
-  const stroke = kind === 'line' ? ` stroke="${t.rule}"` : '';
-  const ink = kind === 'on' ? t.chipOnInk : t.muted;
-  return [w, `<rect x="${f(x + (kind === 'line' ? 0.5 : 0))}" y="${y + (kind === 'line' ? 0.5 : 0)}" width="${f(w - (kind === 'line' ? 1 : 0))}" height="${kind === 'line' ? 29 : 30}" rx="15" fill="${fill}"${stroke}/>
-${line(x + 13, y + 20, 14, [[label, ink]])}`];
-}
-
 // The dot-matrix logo tile: a dark glass tile, a dim 17×17 grid, and the logo
 // lit in its own colours. The grids were sampled once from each logo.
 function ledTile(x, y, w, h, r, dots, box, mode, id) {
   const glass = mode === 'dark'
     ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="1" stop-color="#fff" stop-opacity="0.015"/></linearGradient>`
     : '';
-  const lit = new Set(dots.map(([i, j]) => `${i},${j}`));
   const step = box / 17, ox = x + (w - box) / 2, oy = y + (h - box) / 2, k = box / 100;
-  const dim = [];
-  for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) if (!lit.has(`${i},${j}`)) dim.push(`<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(1.1 * k)}"/>`);
   const on = dots.map(([i, j, fill, rad, op]) => `<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(rad * k)}" fill="${fill}" opacity="${op}"/>`);
   return `<defs>${glass}
+<pattern id="${id}d" patternUnits="userSpaceOnUse" x="${f(ox)}" y="${f(oy)}" width="${f(step)}" height="${f(step)}"><circle cx="${f(step / 2)}" cy="${f(step / 2)}" r="${f(1.1 * k)}" fill="#fff"/></pattern>
 <filter id="${id}s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity="${mode === 'dark' ? 0.55 : 0.3}"/></filter>
 <filter id="${id}l" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(2.2 * k)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="${mode === 'dark' ? '#1b1d1a' : '#1a1c19'}" filter="url(#${id}s)"/>
 ${glass ? `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="url(#${id}g)"/>` : ''}
 <rect x="${f(x + 0.5)}" y="${f(y + 0.5)}" width="${w - 1}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="#fff" stroke-opacity="${mode === 'dark' ? 0.09 : 0.08}"/>
 <path d="M${f(x + r)} ${f(y + 0.75)}H${f(x + w - r)}" stroke="#fff" stroke-opacity="0.12"/>
-<g fill="#fff" opacity="0.07">${dim.join('')}</g>
+<rect x="${f(ox)}" y="${f(oy)}" width="${f(box)}" height="${f(box)}" fill="url(#${id}d)" opacity="0.07"/>
 <g filter="url(#${id}l)">${on.join('')}</g>`;
 }
 
 // --- cards --------------------------------------------------------------
 
-// The top of the page: who, and where the apps run.
-function headerCard(user, avatar, t) {
-  const H = 74;
-  let right = W - 24;
-  const chips = [];
-  for (const [label, kind] of [['npm', 'line'], ['Linux'], ['Windows'], ['macOS', 'on']]) {
-    const [w, s] = chip(right, 22, label, kind, t);
-    chips.push(s);
-    right -= w + 6;
-  }
-  const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t)}
-<clipPath id="av"><circle cx="40" cy="37" r="14"/></clipPath>
-<image x="26" y="23" width="28" height="28" clip-path="url(#av)" href="data:${avatar.type};base64,${avatar.data}"/>
-${line(64, 43, 17, [[user.name, t.ink]])}
-${chips.join('\n')}`;
-  return svg(W, H + G, body, t, `${user.name}. Apps for macOS, Windows and Linux, and on npm.`, { mono: false });
-}
-
-// One app: icon, version, a two-tone line, then downloads and platforms.
-function appCard(a, iconData, t, side) {
+// One app: icon beside a two-tone line, then version, downloads and platforms.
+// Every app card gets the same number of lines, so the pairs line up.
+const appLines = (a) => twoTone(`${a.name}.`, `${a.tagline}.`, HALF - 104, 17, THEMES.light).length;
+function appCard(a, iconData, t, side, rows) {
   const x0 = side === 'left' ? 0 : W / 2 - HALF;
-  const w = HALF, H = 184, cw = W / 2;
-  const lines = twoTone(`${a.name}.`, `${a.tagline}.`, w - 48, 17, t);
-  const last = 132;
+  const w = HALF, cw = W / 2, tx = x0 + 80;
+  const lines = twoTone(`${a.name}.`, `${a.tagline}.`, w - 104, 17, t);
+  const metaY = 35 + (rows - 1) * LH + 26;
+  const H = metaY + 23;
   const platforms = a.npm ? 'npm' : a.platforms.map((p) => (p === 'the web' ? 'web' : p)).join(' · ');
   const dl = a.downloads === null ? 'self-hosted' : `${num(a.downloads)} downloads`;
+  const meta = `${a.version}  ${dl}  ${platforms}`;
   const body = `${pane('p', shape(x0, 0, w, H, 14), t.pane, t)}
-${icon(x0 + 24, 22, 46, 10, iconData, 'ic')}
-${line(x0 + w - 24, 34, 12, [[a.version, t.faint]], { anchor: 'end', cls: 'mono' })}
-${block(x0 + 24, last - (lines.length - 1) * LH, lines)}
-${line(x0 + 24, 160, 12, [[dl, t.faint]], { cls: 'mono' })}
-${line(x0 + 24 + measureMono(dl, 12) + 14, 160, 12, [[platforms, t.faint]], { cls: 'mono' })}`;
+${icon(x0 + 24, 22, 40, 9, iconData, 'ic')}
+${block(tx, 35, lines)}
+${line(x0 + 24, metaY, 12, [[meta, t.faint]], { cls: 'mono' })}`;
   return svg(cw, H + G, body, t, `${a.name} ${a.version}: ${a.tagline}. ${a.downloads === null ? 'Self-hosted' : `${a.downloads} downloads`}, ${platforms}.`);
 }
 
@@ -445,7 +453,7 @@ const groupMeta = (g) => g.sub ?? `${g.stars} · ★ ${stars(g.starCount)}`;
 function contributionsHead(groups, led, t, mode) {
   const tileW = (W - 48 - (groups.length - 1) * G) / groups.length;
   const ledW = Math.min(150, tileW - 26), ledH = ledW * 124 / 150, k = ledW / 150;
-  const tileH = 20 + ledH + 56, ty = 70;
+  const tileH = 20 + ledH + 52, ty = 62;
   const H = ty + tileH + 8;
   const tiles = groups.map((g, i) => {
     const tx = 24 + i * (tileW + G), lx = tx + (tileW - ledW) / 2;
@@ -454,31 +462,33 @@ ${ledTile(lx, ty + 20, f(ledW), f(ledH), f(22 * k), led[g.org], 100 * k, mode, `
 ${line(lx + 2, ty + tileH - 20, 15, [[g.name, t.ink]])}`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, [1, 1, 0, 0]), t.pane, t)}
-${line(30, 46, 20, [['Contributions', t.ink]])}
+${line(30, 42, 20, [['Open source contributions', t.ink]])}
 ${tiles.join('\n')}`;
-  return svg(W, H, body, t, `Contributions to ${groups.map((g) => g.name).join(', ')}.`, { mono: false });
+  return svg(W, H, body, t, `Open source contributions to ${groups.map((g) => g.name).join(', ')}.`);
 }
 
 // A project's strip: its name, then its pull requests in a list.
 function contributionsGroup(g, iconData, t, last) {
-  const rowH = 66, top = 39, n = g.prs.length;
-  const H = top + n * rowH + (last ? 24 : 0);
+  const rowH = 52, top = 34, n = g.prs.length;
+  const H = top + n * rowH + (last ? 20 : 0);
   const rows = g.prs.map((p, i) => {
     const y = top + i * rowH;
-    const sep = i ? `<line x1="86" y1="${y + 0.5}" x2="816" y2="${y + 0.5}" stroke="${t.rule}"/>` : '';
+    const sep = i ? `<line x1="76" y1="${y + 0.5}" x2="816" y2="${y + 0.5}" stroke="${t.rule}"/>` : '';
     const cy = y + rowH / 2;
     return `${sep}
-${icon(40, cy - 16, 32, 9, iconData, `ic${i}`)}
-${line(86, y + 28, 15, [[p.text, t.ink]])}
-${line(86, y + 49, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
+<use href="#ic" x="40" y="${f(cy - 12)}" clip-path="url(#icc)"/>
+${line(76, y + 22, 15, [[p.text, t.ink]])}
+${line(76, y + 39, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
 <path d="M797 ${f(cy - 4.5)}l4.5 4.5-4.5 4.5" fill="none" stroke="${t.faint}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, last ? [0, 0, 1, 1] : [0, 0, 0, 0]), t.pane, t)}
-${line(30, 27, 13, [[g.name, t.faint]])}
-${line(W - 30, 27, 12, [[groupMeta(g), t.faint]], { anchor: 'end', cls: 'mono' })}
+${line(30, 23, 13, [[g.name, t.faint]])}
+${line(W - 30, 23, 12, [[groupMeta(g), t.faint]], { anchor: 'end', cls: 'mono' })}
 <rect x="24" y="${top}" width="792" height="${n * rowH}" rx="12" fill="${t.pane2}"/>
 ${rows.join('\n')}`;
-  return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`);
+  const defs = `<clipPath id="icc" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx="${f(7 / 24)}"/></clipPath>
+<image id="ic" width="24" height="24" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${iconData}"/>`;
+  return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`, { defs });
 }
 
 // Earthrise: the app in a window on a moonlit backdrop, then the caption.
@@ -509,7 +519,7 @@ ${block(24, capTop + 16.3, lines)}
 <rect x="${f(ax + 0.5)}" y="${f(ay + 0.5)}" width="${f(awardW - 1)}" height="27" rx="13.5" fill="none" stroke="${t.rule}"/>
 <circle cx="${f(ax + 13)}" cy="${f(ay + 14)}" r="3" fill="#e3b341"/>
 ${line(ax + 24, ay + 18.5, 13, [[er.award, t.muted]])}`;
-  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { mono: false, defs });
+  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { defs });
 }
 
 function wrap(text, width) {
@@ -614,15 +624,13 @@ const icons = Object.fromEntries(
 );
 const shot = await asset('earthrise.jpg');
 const led = JSON.parse(await readFile(new URL('../assets/led.json', import.meta.url), 'utf8'));
-const avatarRes = await fetch(`${data.user.avatar}${data.user.avatar.includes('?') ? '&' : '?'}s=64`);
-if (!avatarRes.ok) throw new Error(`avatar: ${avatarRes.status}`);
-const avatar = { type: avatarRes.headers.get('content-type') ?? 'image/png', data: Buffer.from(await avatarRes.arrayBuffer()).toString('base64') };
 
 await mkdir(OUT, { recursive: true });
+const cards = [];
+const rows = Math.max(...data.apps.map(appLines));
 for (const [mode, t] of Object.entries(THEMES)) {
-  const out = (name, body) => writeFile(join(OUT, `${name}-${mode}.svg`), body);
-  await out('header', headerCard(data.user, avatar, t));
-  for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left'));
+  const out = (name, body) => cards.push([`${name}-${mode}.svg`, body]);
+  for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left', rows));
   await out('contributions', contributionsHead(data.contributions, led, t, mode));
   for (const [i, g] of data.contributions.entries()) await out(`contributions-${g.key}`, contributionsGroup(g, icons[g.org], t, i === data.contributions.length - 1));
   await out('earthrise', earthriseCard(data.earthrise, shot, t));
@@ -630,5 +638,7 @@ for (const [mode, t] of Object.entries(THEMES)) {
   await out('realsoft', realsoftCard(led, t, mode));
   await out('install', installCard(t));
 }
+const embedded = embedFonts(cards.map(([, body]) => body));
+await Promise.all(cards.map(([file], i) => writeFile(join(OUT, file), embedded[i])));
 await writeFile(join(OUT, 'data.json'), JSON.stringify({ generated: NOW, ...data, apps: data.apps.map(({ releases, ...a }) => ({ ...a, releases: releases.length })) }, null, 2) + '\n');
 console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads}dl`).join(', ')}`);

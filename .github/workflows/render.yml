@@ -29,10 +29,13 @@ jobs:
           node-version: 24
       - name: Fetch fonts
         run: sh scripts/fonts.sh
+      - name: Font subsetter
+        run: python3 -m venv .venv && .venv/bin/pip install -q fonttools==4.55.3 brotli==1.1.0
       - name: Render cards
         run: node scripts/render.mjs out
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PYTHON: .venv/bin/python
       - name: Upload preview
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
