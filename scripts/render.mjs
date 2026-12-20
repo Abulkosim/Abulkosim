@@ -408,38 +408,38 @@ function ledTile(x, y, w, h, r, dots, box, mode, id) {
   const glass = mode === 'dark'
     ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="1" stop-color="#fff" stop-opacity="0.015"/></linearGradient>`
     : '';
-  const lit = new Set(dots.map(([i, j]) => `${i},${j}`));
   const step = box / 17, ox = x + (w - box) / 2, oy = y + (h - box) / 2, k = box / 100;
-  const dim = [];
-  for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) if (!lit.has(`${i},${j}`)) dim.push(`<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(1.1 * k)}"/>`);
   const on = dots.map(([i, j, fill, rad, op]) => `<circle cx="${f(ox + (i + 0.5) * step)}" cy="${f(oy + (j + 0.5) * step)}" r="${f(rad * k)}" fill="${fill}" opacity="${op}"/>`);
   return `<defs>${glass}
+<pattern id="${id}d" patternUnits="userSpaceOnUse" x="${f(ox)}" y="${f(oy)}" width="${f(step)}" height="${f(step)}"><circle cx="${f(step / 2)}" cy="${f(step / 2)}" r="${f(1.1 * k)}" fill="#fff"/></pattern>
 <filter id="${id}s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity="${mode === 'dark' ? 0.55 : 0.3}"/></filter>
 <filter id="${id}l" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(2.2 * k)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="${mode === 'dark' ? '#1b1d1a' : '#1a1c19'}" filter="url(#${id}s)"/>
 ${glass ? `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fill="url(#${id}g)"/>` : ''}
 <rect x="${f(x + 0.5)}" y="${f(y + 0.5)}" width="${w - 1}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="#fff" stroke-opacity="${mode === 'dark' ? 0.09 : 0.08}"/>
 <path d="M${f(x + r)} ${f(y + 0.75)}H${f(x + w - r)}" stroke="#fff" stroke-opacity="0.12"/>
-<g fill="#fff" opacity="0.07">${dim.join('')}</g>
+<rect x="${f(ox)}" y="${f(oy)}" width="${f(box)}" height="${f(box)}" fill="url(#${id}d)" opacity="0.07"/>
 <g filter="url(#${id}l)">${on.join('')}</g>`;
 }
 
 // --- cards --------------------------------------------------------------
 
-// One app: icon, version, a two-tone line, then downloads and platforms.
-function appCard(a, iconData, t, side) {
+// One app: icon beside a two-tone line, then version, downloads and platforms.
+// Every app card gets the same number of lines, so the pairs line up.
+const appLines = (a) => twoTone(`${a.name}.`, `${a.tagline}.`, HALF - 104, 17, THEMES.light).length;
+function appCard(a, iconData, t, side, rows) {
   const x0 = side === 'left' ? 0 : W / 2 - HALF;
-  const w = HALF, H = 184, cw = W / 2;
-  const lines = twoTone(`${a.name}.`, `${a.tagline}.`, w - 48, 17, t);
-  const last = 132;
+  const w = HALF, cw = W / 2, tx = x0 + 80;
+  const lines = twoTone(`${a.name}.`, `${a.tagline}.`, w - 104, 17, t);
+  const metaY = 35 + (rows - 1) * LH + 26;
+  const H = metaY + 23;
   const platforms = a.npm ? 'npm' : a.platforms.map((p) => (p === 'the web' ? 'web' : p)).join(' · ');
   const dl = a.downloads === null ? 'self-hosted' : `${num(a.downloads)} downloads`;
+  const meta = `${a.version}  ${dl}  ${platforms}`;
   const body = `${pane('p', shape(x0, 0, w, H, 14), t.pane, t)}
-${icon(x0 + 24, 22, 46, 10, iconData, 'ic')}
-${line(x0 + w - 24, 34, 12, [[a.version, t.faint]], { anchor: 'end', cls: 'mono' })}
-${block(x0 + 24, last - (lines.length - 1) * LH, lines)}
-${line(x0 + 24, 160, 12, [[dl, t.faint]], { cls: 'mono' })}
-${line(x0 + 24 + measureMono(dl, 12) + 14, 160, 12, [[platforms, t.faint]], { cls: 'mono' })}`;
+${icon(x0 + 24, 22, 40, 9, iconData, 'ic')}
+${block(tx, 35, lines)}
+${line(x0 + 24, metaY, 12, [[meta, t.faint]], { cls: 'mono' })}`;
   return svg(cw, H + G, body, t, `${a.name} ${a.version}: ${a.tagline}. ${a.downloads === null ? 'Self-hosted' : `${a.downloads} downloads`}, ${platforms}.`);
 }
 
@@ -453,7 +453,7 @@ const groupMeta = (g) => g.sub ?? `${g.stars} · ★ ${stars(g.starCount)}`;
 function contributionsHead(groups, led, t, mode) {
   const tileW = (W - 48 - (groups.length - 1) * G) / groups.length;
   const ledW = Math.min(150, tileW - 26), ledH = ledW * 124 / 150, k = ledW / 150;
-  const tileH = 20 + ledH + 56, ty = 70;
+  const tileH = 20 + ledH + 52, ty = 62;
   const H = ty + tileH + 8;
   const tiles = groups.map((g, i) => {
     const tx = 24 + i * (tileW + G), lx = tx + (tileW - ledW) / 2;
@@ -462,31 +462,33 @@ ${ledTile(lx, ty + 20, f(ledW), f(ledH), f(22 * k), led[g.org], 100 * k, mode, `
 ${line(lx + 2, ty + tileH - 20, 15, [[g.name, t.ink]])}`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, [1, 1, 0, 0]), t.pane, t)}
-${line(30, 46, 20, [['Open source contributions', t.ink]])}
+${line(30, 42, 20, [['Open source contributions', t.ink]])}
 ${tiles.join('\n')}`;
   return svg(W, H, body, t, `Open source contributions to ${groups.map((g) => g.name).join(', ')}.`);
 }
 
 // A project's strip: its name, then its pull requests in a list.
 function contributionsGroup(g, iconData, t, last) {
-  const rowH = 66, top = 39, n = g.prs.length;
-  const H = top + n * rowH + (last ? 24 : 0);
+  const rowH = 52, top = 34, n = g.prs.length;
+  const H = top + n * rowH + (last ? 20 : 0);
   const rows = g.prs.map((p, i) => {
     const y = top + i * rowH;
-    const sep = i ? `<line x1="86" y1="${y + 0.5}" x2="816" y2="${y + 0.5}" stroke="${t.rule}"/>` : '';
+    const sep = i ? `<line x1="76" y1="${y + 0.5}" x2="816" y2="${y + 0.5}" stroke="${t.rule}"/>` : '';
     const cy = y + rowH / 2;
     return `${sep}
-${icon(40, cy - 16, 32, 9, iconData, `ic${i}`)}
-${line(86, y + 28, 15, [[p.text, t.ink]])}
-${line(86, y + 49, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
+<use href="#ic" x="40" y="${f(cy - 12)}" clip-path="url(#icc)"/>
+${line(76, y + 22, 15, [[p.text, t.ink]])}
+${line(76, y + 39, 12, [[`${p.area} · #${p.n}`, t.muted]], { cls: 'mono' })}
 <path d="M797 ${f(cy - 4.5)}l4.5 4.5-4.5 4.5" fill="none" stroke="${t.faint}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, last ? [0, 0, 1, 1] : [0, 0, 0, 0]), t.pane, t)}
-${line(30, 27, 13, [[g.name, t.faint]])}
-${line(W - 30, 27, 12, [[groupMeta(g), t.faint]], { anchor: 'end', cls: 'mono' })}
+${line(30, 23, 13, [[g.name, t.faint]])}
+${line(W - 30, 23, 12, [[groupMeta(g), t.faint]], { anchor: 'end', cls: 'mono' })}
 <rect x="24" y="${top}" width="792" height="${n * rowH}" rx="12" fill="${t.pane2}"/>
 ${rows.join('\n')}`;
-  return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`);
+  const defs = `<clipPath id="icc" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx="${f(7 / 24)}"/></clipPath>
+<image id="ic" width="24" height="24" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${iconData}"/>`;
+  return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`, { defs });
 }
 
 // Earthrise: the app in a window on a moonlit backdrop, then the caption.
@@ -625,9 +627,10 @@ const led = JSON.parse(await readFile(new URL('../assets/led.json', import.meta.
 
 await mkdir(OUT, { recursive: true });
 const cards = [];
+const rows = Math.max(...data.apps.map(appLines));
 for (const [mode, t] of Object.entries(THEMES)) {
   const out = (name, body) => cards.push([`${name}-${mode}.svg`, body]);
-  for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left'));
+  for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left', rows));
   await out('contributions', contributionsHead(data.contributions, led, t, mode));
   for (const [i, g] of data.contributions.entries()) await out(`contributions-${g.key}`, contributionsGroup(g, icons[g.org], t, i === data.contributions.length - 1));
   await out('earthrise', earthriseCard(data.earthrise, shot, t));
