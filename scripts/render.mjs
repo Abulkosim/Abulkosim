@@ -4,6 +4,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const USER = 'Abulkosim';
 const OUT = process.argv[2] ?? 'out';
@@ -245,14 +247,13 @@ async function load() {
       };
     }),
   );
-  const [user, typeprose, earthrise, stars] = await Promise.all([
-    gh(`/users/${USER}`),
+  const [typeprose, earthrise, stars] = await Promise.all([
     loadTypeprose(),
     loadEarthrise(),
     Promise.all(CONTRIBUTIONS.map(async (c) => (c.stars ? (await gh(`/repos/${c.stars}`)).stargazers_count : null))),
   ]);
   const contributions = CONTRIBUTIONS.map((c, i) => ({ ...c, starCount: stars[i] }));
-  return { user: { login: user.login, name: user.name ?? user.login, avatar: user.avatar_url }, apps, typeprose, earthrise, contributions };
+  return { apps, typeprose, earthrise, contributions };
 }
 
 // --- type ---------------------------------------------------------------
@@ -260,17 +261,17 @@ async function load() {
 // Inter and JetBrains Mono (both under the SIL Open Font License) are embedded
 // in every card, so the cards set the same way on every machine. The workflow
 // fetches the latin subsets from npm into assets/fonts; the hashes pin them.
+// Each card carries only the glyphs it sets (scripts/subset.py), which keeps
+// the cards light enough to load quickly on a slow connection.
 
 const FONT_FILES = {
   inter: ['inter.woff2', 'f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af'],
   mono: ['jetbrains-mono.woff2', '14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb'],
 };
-const FONTS = {};
-for (const [key, [file, sha256]] of Object.entries(FONT_FILES)) {
+for (const [file, sha256] of Object.values(FONT_FILES)) {
   const bytes = await readFile(new URL(`../assets/fonts/${file}`, import.meta.url));
   const actual = createHash('sha256').update(bytes).digest('hex');
   if (actual !== sha256) throw new Error(`assets/fonts/${file}: sha256 ${actual}, expected ${sha256}`);
-  FONTS[key] = bytes.toString('base64');
 }
 const SANS = `Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
 const MONO = `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
@@ -295,15 +296,50 @@ const f = (n) => +n.toFixed(2);
 const G = 6;
 const HALF = (W - G) / 2;
 
-function svg(width, height, body, t, title, { mono = true, defs = '' } = {}) {
-  const faces = [
-    `@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${FONTS.inter}) format('woff2'); }`,
-    mono ? `@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(data:font/woff2;base64,${FONTS.mono}) format('woff2'); }` : '',
-  ].filter(Boolean).join('\n  ');
+// The font faces are left as markers here and filled in by embedFonts once
+// every card is drawn, so one subsetting run serves them all.
+const FACE = {
+  inter: (data) => `@font-face { font-family: Inter; font-weight: 400; src: url(data:font/woff2;base64,${data}) format('woff2'); }`,
+  mono: (data) => `@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(data:font/woff2;base64,${data}) format('woff2'); }`,
+};
+const unesc = (s) => s.replace(/&(amp|lt|gt|quot);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[e]);
+// The characters a card sets, by face.
+function glyphs(card) {
+  const used = { inter: new Set(), mono: new Set() };
+  for (const [, attrs, inner] of card.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+    for (const ch of unesc(inner.replace(/<[^>]*>/g, ''))) used[/class="mono"/.test(attrs) ? 'mono' : 'inter'].add(ch);
+  }
+  return Object.fromEntries(Object.entries(used).map(([k, v]) => [k, [...v].sort().join('')]));
+}
+function embedFonts(cards) {
+  const sets = cards.map(glyphs);
+  const jobs = [];
+  const index = new Map();
+  for (const set of sets) {
+    for (const [font, text] of Object.entries(set)) {
+      const key = `${font}:${text}`;
+      if (text && !index.has(key)) index.set(key, jobs.push({ font, text }) - 1);
+    }
+  }
+  const run = spawnSync(process.env.PYTHON ?? 'python3', [fileURLToPath(new URL('subset.py', import.meta.url))], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    input: JSON.stringify(jobs),
+    maxBuffer: 64 << 20,
+  });
+  if (run.status !== 0) throw new Error(`subset.py: ${run.stderr}`);
+  const out = JSON.parse(run.stdout);
+  return cards.map((card, i) => card.replace(/^  \/\*face:(inter|mono)\*\/\n/gm, (_, font) => {
+    const text = sets[i][font];
+    return text ? `  ${FACE[font](out[index.get(`${font}:${text}`)])}\n` : '';
+  }));
+}
+
+function svg(width, height, body, t, title, { defs = '' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <style>
-  ${faces}
+  /*face:inter*/
+  /*face:mono*/
   text { font-family: ${SANS}; fill: ${t.ink}; font-feature-settings: 'cv11'; white-space: pre; }
   .mono { font-family: ${MONO}; font-feature-settings: normal; }
 </style>
@@ -366,16 +402,6 @@ function icon(x, y, s, r, data, id, type = 'png') {
 <image x="${f(x)}" y="${f(y)}" width="${s}" height="${s}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice" href="data:image/${type};base64,${data}"/>`;
 }
 
-function chip(xRight, y, label, kind, t) {
-  const w = measure(label, 14) + 26;
-  const x = xRight - w;
-  const fill = kind === 'on' ? t.chipOn : kind === 'line' ? 'none' : t.chip;
-  const stroke = kind === 'line' ? ` stroke="${t.rule}"` : '';
-  const ink = kind === 'on' ? t.chipOnInk : t.muted;
-  return [w, `<rect x="${f(x + (kind === 'line' ? 0.5 : 0))}" y="${y + (kind === 'line' ? 0.5 : 0)}" width="${f(w - (kind === 'line' ? 1 : 0))}" height="${kind === 'line' ? 29 : 30}" rx="15" fill="${fill}"${stroke}/>
-${line(x + 13, y + 20, 14, [[label, ink]])}`];
-}
-
 // The dot-matrix logo tile: a dark glass tile, a dim 17×17 grid, and the logo
 // lit in its own colours. The grids were sampled once from each logo.
 function ledTile(x, y, w, h, r, dots, box, mode, id) {
@@ -399,24 +425,6 @@ ${glass ? `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="${r}" fi
 }
 
 // --- cards --------------------------------------------------------------
-
-// The top of the page: who, and where the apps run.
-function headerCard(user, avatar, t) {
-  const H = 74;
-  let right = W - 24;
-  const chips = [];
-  for (const [label, kind] of [['npm', 'line'], ['Linux'], ['Windows'], ['macOS', 'on']]) {
-    const [w, s] = chip(right, 22, label, kind, t);
-    chips.push(s);
-    right -= w + 6;
-  }
-  const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t)}
-<clipPath id="av"><circle cx="40" cy="37" r="14"/></clipPath>
-<image x="26" y="23" width="28" height="28" clip-path="url(#av)" href="data:${avatar.type};base64,${avatar.data}"/>
-${line(64, 43, 17, [[user.name, t.ink]])}
-${chips.join('\n')}`;
-  return svg(W, H + G, body, t, `${user.name}. Apps for macOS, Windows and Linux, and on npm.`, { mono: false });
-}
 
 // One app: icon, version, a two-tone line, then downloads and platforms.
 function appCard(a, iconData, t, side) {
@@ -454,9 +462,9 @@ ${ledTile(lx, ty + 20, f(ledW), f(ledH), f(22 * k), led[g.org], 100 * k, mode, `
 ${line(lx + 2, ty + tileH - 20, 15, [[g.name, t.ink]])}`;
   });
   const body = `${pane('p', shape(0, 0, W, H, 14, [1, 1, 0, 0]), t.pane, t)}
-${line(30, 46, 20, [['Contributions', t.ink]])}
+${line(30, 46, 20, [['Open source contributions', t.ink]])}
 ${tiles.join('\n')}`;
-  return svg(W, H, body, t, `Contributions to ${groups.map((g) => g.name).join(', ')}.`, { mono: false });
+  return svg(W, H, body, t, `Open source contributions to ${groups.map((g) => g.name).join(', ')}.`);
 }
 
 // A project's strip: its name, then its pull requests in a list.
@@ -509,7 +517,7 @@ ${block(24, capTop + 16.3, lines)}
 <rect x="${f(ax + 0.5)}" y="${f(ay + 0.5)}" width="${f(awardW - 1)}" height="27" rx="13.5" fill="none" stroke="${t.rule}"/>
 <circle cx="${f(ax + 13)}" cy="${f(ay + 14)}" r="3" fill="#e3b341"/>
 ${line(ax + 24, ay + 18.5, 13, [[er.award, t.muted]])}`;
-  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { mono: false, defs });
+  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { defs });
 }
 
 function wrap(text, width) {
@@ -614,14 +622,11 @@ const icons = Object.fromEntries(
 );
 const shot = await asset('earthrise.jpg');
 const led = JSON.parse(await readFile(new URL('../assets/led.json', import.meta.url), 'utf8'));
-const avatarRes = await fetch(`${data.user.avatar}${data.user.avatar.includes('?') ? '&' : '?'}s=64`);
-if (!avatarRes.ok) throw new Error(`avatar: ${avatarRes.status}`);
-const avatar = { type: avatarRes.headers.get('content-type') ?? 'image/png', data: Buffer.from(await avatarRes.arrayBuffer()).toString('base64') };
 
 await mkdir(OUT, { recursive: true });
+const cards = [];
 for (const [mode, t] of Object.entries(THEMES)) {
-  const out = (name, body) => writeFile(join(OUT, `${name}-${mode}.svg`), body);
-  await out('header', headerCard(data.user, avatar, t));
+  const out = (name, body) => cards.push([`${name}-${mode}.svg`, body]);
   for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left'));
   await out('contributions', contributionsHead(data.contributions, led, t, mode));
   for (const [i, g] of data.contributions.entries()) await out(`contributions-${g.key}`, contributionsGroup(g, icons[g.org], t, i === data.contributions.length - 1));
@@ -630,5 +635,7 @@ for (const [mode, t] of Object.entries(THEMES)) {
   await out('realsoft', realsoftCard(led, t, mode));
   await out('install', installCard(t));
 }
+const embedded = embedFonts(cards.map(([, body]) => body));
+await Promise.all(cards.map(([file], i) => writeFile(join(OUT, file), embedded[i])));
 await writeFile(join(OUT, 'data.json'), JSON.stringify({ generated: NOW, ...data, apps: data.apps.map(({ releases, ...a }) => ({ ...a, releases: releases.length })) }, null, 2) + '\n');
 console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads}dl`).join(', ')}`);
