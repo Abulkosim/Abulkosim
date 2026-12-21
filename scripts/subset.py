@@ -39,6 +39,7 @@ def cut(name, text):
     sub.subset(font)
     out = io.BytesIO()
     font.flavor = "woff2"
+    font.recalcTimestamp = False  # same glyphs, same bytes: renders stay reproducible
     font.save(out)
     return base64.b64encode(out.getvalue()).decode()
 

@@ -47,6 +47,15 @@ const EARTHRISE = {
   award: '1st place, NASA Space Apps 2026 · Uzbekistan',
 };
 
+// Pileup, a Codegeist 2026 entry. Its card shows the queue page, in the
+// app's own light or dark theme to match the profile's.
+const PILEUP = {
+  repo: 'pileup',
+  name: 'Pileup',
+  tagline: 'Finds the one cause behind many support requests and answers everyone waiting, in their own language. Built on Forge',
+  award: 'Atlassian Codegeist 2026',
+};
+
 const INSTALLER = /\.(dmg|exe|msi|deb|rpm|AppImage)$/;
 const PLATFORM = [
   [/\.dmg$/, 'macOS'],
@@ -326,7 +335,7 @@ function embedFonts(cards) {
     input: JSON.stringify(jobs),
     maxBuffer: 64 << 20,
   });
-  if (run.status !== 0) throw new Error(`subset.py: ${run.stderr}`);
+  if (run.status !== 0) throw new Error(`subset.py: ${run.error?.message ?? run.stderr}`);
   const out = JSON.parse(run.stdout);
   return cards.map((card, i) => card.replace(/^  \/\*face:(inter|mono)\*\/\n/gm, (_, font) => {
     const text = sets[i][font];
@@ -491,35 +500,75 @@ ${rows.join('\n')}`;
   return svg(W, H + (last ? G : 0), body, t, `${g.name}: ${g.prs.map((p) => p.text).join(' ')}`, { defs });
 }
 
-// Earthrise: the app in a window on a moonlit backdrop, then the caption.
-function earthriseCard(er, shot, t) {
+// A showcase: the app in a window on a backdrop, then the caption and a chip.
+function showcaseCard({ caption, chip, dot, backdrop, bar, shot, type, ratio, title }, t) {
   const mediaH = 400;
-  const awardW = 10 + 6 + 8 + measure(er.award, 13) + 12;
-  const lines = twoTone(`${er.name}.`, `${er.tagline}. A team project.`, W - 48 - awardW - 24, 17, t);
+  const awardW = 10 + 6 + 8 + measure(chip, 13) + 12;
+  const lines = twoTone(...caption, W - 48 - awardW - 24, 17, t);
   const capTop = mediaH + 22;
   const H = capTop + lines.length * LH + 24 - 5;
-  const winW = 660, winX = (W - winW) / 2, winY = 23, barH = 30, shotH = winW * 668 / 1188;
+  const winW = 660, winX = (W - winW) / 2, winY = 23, barH = 30, shotH = winW * ratio;
   const ax = W - 24 - awardW, ay = H - 24 - 28;
-  const defs = `<radialGradient id="m1" cx="0.85" cy="0.1" r="0.8"><stop offset="0" stop-color="#3a4d7c"/><stop offset="0.6" stop-color="#3a4d7c" stop-opacity="0"/></radialGradient>
-<radialGradient id="m2" cx="0" cy="1" r="0.9"><stop offset="0" stop-color="#2a2f3f"/><stop offset="0.6" stop-color="#2a2f3f" stop-opacity="0"/></radialGradient>
-<linearGradient id="m0" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1f2a44"/><stop offset="0.6" stop-color="#151b2b"/><stop offset="1" stop-color="#10131c"/></linearGradient>
-<filter id="ws" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity="0.55"/></filter>`;
+  const defs = `${backdrop.defs}
+<filter id="ws" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity="${backdrop.shadow}"/></filter>`;
   const media = shape(0, 0, W, mediaH, 14, [1, 1, 0, 0]);
   const body = `${pane('p', shape(0, 0, W, H, 14), t.pane, t, false)}
 <clipPath id="md"><path d="${media}"/></clipPath>
 <g clip-path="url(#md)">
-<rect width="${W}" height="${mediaH}" fill="url(#m0)"/><rect width="${W}" height="${mediaH}" fill="url(#m1)"/><rect width="${W}" height="${mediaH}" fill="url(#m2)"/>
+${backdrop.fills.map((fill) => `<rect width="${W}" height="${mediaH}" fill="${fill}"/>`).join('')}
 <rect width="${W}" height="${mediaH}" filter="url(#grain)" opacity="0.1" style="mix-blend-mode:overlay"/>
-<path d="${shape(winX, winY, winW, barH + shotH, 12, [1, 1, 0, 0])}" fill="#121411" filter="url(#ws)"/>
+<path d="${shape(winX, winY, winW, barH + shotH, 12, [1, 1, 0, 0])}" fill="${bar}" filter="url(#ws)"/>
 <circle cx="${winX + 17.5}" cy="${winY + 15}" r="5.5" fill="#ff5f57"/><circle cx="${winX + 35.5}" cy="${winY + 15}" r="5.5" fill="#febc2e"/><circle cx="${winX + 53.5}" cy="${winY + 15}" r="5.5" fill="#28c840"/>
-<image x="${winX}" y="${winY + barH}" width="${winW}" height="${f(shotH)}" href="data:image/jpeg;base64,${shot}"/>
-<path d="${shape(winX + 0.5, winY + 0.5, winW - 1, barH + shotH, 11.5, [1, 1, 0, 0])}" fill="none" stroke="#fff" stroke-opacity="0.08"/>
+<image x="${winX}" y="${winY + barH}" width="${winW}" height="${f(shotH)}" href="data:image/${type};base64,${shot}"/>
+<path d="${shape(winX + 0.5, winY + 0.5, winW - 1, barH + shotH, 11.5, [1, 1, 0, 0])}" fill="none" stroke="${backdrop.edge ?? '#fff'}" stroke-opacity="0.08"/>
 </g>
 ${block(24, capTop + 16.3, lines)}
 <rect x="${f(ax + 0.5)}" y="${f(ay + 0.5)}" width="${f(awardW - 1)}" height="27" rx="13.5" fill="none" stroke="${t.rule}"/>
-<circle cx="${f(ax + 13)}" cy="${f(ay + 14)}" r="3" fill="#e3b341"/>
-${line(ax + 24, ay + 18.5, 13, [[er.award, t.muted]])}`;
-  return svg(W, f(H) + G, body, t, `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`, { defs });
+<circle cx="${f(ax + 13)}" cy="${f(ay + 14)}" r="3" fill="${dot}"/>
+${line(ax + 24, ay + 18.5, 13, [[chip, t.muted]])}`;
+  return svg(W, f(H) + G, body, t, title, { defs });
+}
+
+// Earthrise: the app on a moonlit backdrop.
+function earthriseCard(er, shot, t) {
+  return showcaseCard({
+    caption: [`${er.name}.`, `${er.tagline}. A team project.`],
+    chip: er.award,
+    dot: '#e3b341',
+    backdrop: {
+      defs: `<radialGradient id="m1" cx="0.85" cy="0.1" r="0.8"><stop offset="0" stop-color="#3a4d7c"/><stop offset="0.6" stop-color="#3a4d7c" stop-opacity="0"/></radialGradient>
+<radialGradient id="m2" cx="0" cy="1" r="0.9"><stop offset="0" stop-color="#2a2f3f"/><stop offset="0.6" stop-color="#2a2f3f" stop-opacity="0"/></radialGradient>
+<linearGradient id="m0" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1f2a44"/><stop offset="0.6" stop-color="#151b2b"/><stop offset="1" stop-color="#10131c"/></linearGradient>`,
+      fills: ['url(#m0)', 'url(#m1)', 'url(#m2)'],
+      shadow: 0.55,
+    },
+    bar: '#121411',
+    shot, type: 'jpeg', ratio: 668 / 1188,
+    title: `Earthrise: ${er.tagline}. A team project, ${er.award}. A screenshot of the app: a map of the lunar south pole with the mission brief, the site sheet and the timeline.`,
+  }, t);
+}
+
+// Pileup: the queue page on a backdrop in Atlassian's blues.
+function pileupCard(p, shot, t, mode) {
+  const dark = mode === 'dark';
+  return showcaseCard({
+    caption: [`${p.name}.`, `${p.tagline}.`],
+    chip: p.award,
+    dot: '#1868db',
+    backdrop: {
+      defs: dark
+        ? `<linearGradient id="m0" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1c2b4a"/><stop offset="0.6" stop-color="#141c2e"/><stop offset="1" stop-color="#101319"/></linearGradient>
+<radialGradient id="m1" cx="0.15" cy="0.05" r="0.8"><stop offset="0" stop-color="#1d4ea8" stop-opacity="0.55"/><stop offset="0.6" stop-color="#1d4ea8" stop-opacity="0"/></radialGradient>`
+        : `<linearGradient id="m0" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#dce7fb"/><stop offset="0.6" stop-color="#c7d6f1"/><stop offset="1" stop-color="#b9c9e6"/></linearGradient>
+<radialGradient id="m1" cx="0.15" cy="0.05" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.7"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>`,
+      fills: ['url(#m0)', 'url(#m1)'],
+      shadow: dark ? 0.55 : 0.22,
+      edge: dark ? '#fff' : '#000',
+    },
+    bar: dark ? '#22272b' : '#f7f8f9',
+    shot, type: 'webp', ratio: 760 / 1440,
+    title: `Pileup: ${p.tagline}. ${p.award}. A screenshot of the queue page: requests from five causes laid out as piles on a seven-day timeline, with one pile opened and an update drafted in French.`,
+  }, t);
 }
 
 function wrap(text, width) {
@@ -623,6 +672,7 @@ const icons = Object.fromEntries(
   await Promise.all([...APPS.map((a) => a.repo), ...CONTRIBUTIONS.map((c) => c.org)].map(async (k) => [k, await asset(`${k}.png`)])),
 );
 const shot = await asset('earthrise.jpg');
+const pileupShots = { light: await asset('pileup-light.webp'), dark: await asset('pileup-dark.webp') };
 const led = JSON.parse(await readFile(new URL('../assets/led.json', import.meta.url), 'utf8'));
 
 await mkdir(OUT, { recursive: true });
@@ -633,6 +683,7 @@ for (const [mode, t] of Object.entries(THEMES)) {
   for (const [i, a] of data.apps.entries()) await out(`app-${a.repo}`, appCard(a, icons[a.repo], t, i % 2 ? 'right' : 'left', rows));
   await out('contributions', contributionsHead(data.contributions, led, t, mode));
   for (const [i, g] of data.contributions.entries()) await out(`contributions-${g.key}`, contributionsGroup(g, icons[g.org], t, i === data.contributions.length - 1));
+  await out('pileup', pileupCard(PILEUP, pileupShots[mode], t, mode));
   await out('earthrise', earthriseCard(data.earthrise, shot, t));
   await out('typeprose', typeproseCard(data.typeprose, t, mode));
   await out('realsoft', realsoftCard(led, t, mode));
