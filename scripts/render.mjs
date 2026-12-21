@@ -566,7 +566,7 @@ function pileupCard(p, shot, t, mode) {
       edge: dark ? '#fff' : '#000',
     },
     bar: dark ? '#22272b' : '#f7f8f9',
-    shot, type: 'webp', ratio: 760 / 1440,
+    shot, type: 'webp', ratio: 1156 / 2200,
     title: `Pileup: ${p.tagline}. ${p.award}. A screenshot of the queue page: requests from five causes laid out as piles on a seven-day timeline, with one pile opened and an update drafted in French.`,
   }, t);
 }
