@@ -119,8 +119,8 @@ const CONTRIBUTIONS = [
 // from the listing by hand.
 const REALSOFT = {
   name: 'RealSoft',
-  text: 'Signs employees in to the office network from Chrome, in one click. Used by 72 people at RealSoft.',
-  meta: 'Chrome Web Store · 72 users · ★ 5.0',
+  text: 'Signs employees in to the office network from Chrome, in one click. Used by 70 people at RealSoft.',
+  meta: 'Chrome Web Store · 70 users · ★ 5.0',
 };
 
 const INSTALL = [
@@ -172,10 +172,11 @@ async function count(path) {
 // passage, with author_name, title and a folded `text: >` block.
 function parsePassages(yaml) {
   return yaml
+    .replaceAll('\r\n', '\n')
     .split(/^- (?=author:)/m)
     .slice(1)
     .map((block) => {
-      const field = (k) => block.match(new RegExp(`^\\s*${k}:\\s*'?(.*?)'?\\s*$`, 'm'))?.[1];
+      const field = (k) => block.match(new RegExp(`^\\s*${k}:\\s*(["']?)(.*?)\\1\\s*$`, 'm'))?.[2];
       const text = block.match(/^\s*text:\s*>-?\n((?:[ \t]+.*\n?)+)/m)?.[1];
       return { author: field('author_name'), title: field('title'), text: text?.split('\n').map((l) => l.trim()).filter(Boolean).join(' ') };
     })
@@ -692,4 +693,4 @@ for (const [mode, t] of Object.entries(THEMES)) {
 const embedded = embedFonts(cards.map(([, body]) => body));
 await Promise.all(cards.map(([file], i) => writeFile(join(OUT, file), embedded[i])));
 await writeFile(join(OUT, 'data.json'), JSON.stringify({ generated: NOW, ...data, apps: data.apps.map(({ releases, ...a }) => ({ ...a, releases: releases.length })) }, null, 2) + '\n');
-console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads}dl`).join(', ')}`);
+console.log(`rendered ${OUT}: ${data.apps.map((a) => `${a.repo} ${a.version} ${a.downloads === null ? 'self-hosted' : `${a.downloads}dl`}`).join(', ')}`);
